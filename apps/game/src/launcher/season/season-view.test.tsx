@@ -1,6 +1,6 @@
 import { flushSync } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { DirectoryGame } from "@/shell/herald";
 import { launcherLayers } from "@/three/game-ui/game-layers";
 import { gameKeyOf } from "@/shell/season-tab/results-link";
@@ -122,7 +122,9 @@ vi.mock("@/shell/herald", async (importOriginal) => {
     useRealmsPlayer: () => ({ data: reads.player }),
   };
 });
+beforeEach(() => void vi.useFakeTimers({ toFake: ["Date"], now: SEASON_TWO_NOW }));
 afterEach(() => {
+  vi.useRealTimers();
   window.history.replaceState(null, "", "/");
   reads.directory = DIRECTORY_DOWN;
   reads.board = BOARD_WAITING;
@@ -152,7 +154,7 @@ import { mergeAspectRosters } from "@/shell/season-tab/glory-rows";
 import { raceTowersOf } from "@/shell/aspect-cards";
 import { aspectRaceStandings } from "@/shell/season";
 import { LauncherChat } from "../windows/launcher-chat";
-import { expectedEnd, playtest } from "@/testing/season-dates";
+import { expectedEnd, playtest, SEASON_TWO_NOW } from "@/testing/season-dates";
 import { SeasonView } from "./season-view";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
@@ -215,8 +217,8 @@ it("keeps the Season it knows when a later read of the games fails", async () =>
   }
 });
 
-/** Frontier's live season 1, on its 4th day, with no realm on its board. */
-const FRONTIER_END = Math.floor(Date.now() / 1000) + 30 * 86_400;
+/** Frontier's live season 2, on its 4th day, with no realm on its board. */
+const FRONTIER_END = SEASON_TWO_NOW / 1000 + 30 * 86_400;
 const FRONTIER = {
   chainId: "0x52",
   game_id: 1,
@@ -224,9 +226,9 @@ const FRONTIER = {
   mode: "frontier",
   status: "Live",
   clock_scale: 1,
-  season_number: 1,
+  season_number: 2,
   day_index: 3,
-  day_ends_at: Math.floor(Date.now() / 1000) + 3600,
+  day_ends_at: SEASON_TWO_NOW / 1000 + 3600,
   clock: { start_settling_at: 0, start_main_at: 1, scheduled_end_at: FRONTIER_END, end_at: FRONTIER_END },
   player_count: 0,
   aspect_members: { 1: 0, 2: 0, 3: 0, 4: 0 },
@@ -248,7 +250,7 @@ it("names the season's day, and says when nobody is on the board", async () => {
   const { container, unmount } = await mount(1440);
   try {
     expect(raceStatus(container)).toContain("Day 4 of 30");
-    expect(sectionNamed(container, "Season 1")).not.toBeNull();
+    expect(sectionNamed(container, "Season 2")).not.toBeNull();
     await openBoard(container);
     await vi.waitFor(() =>
       expect(container.querySelector("[data-roster]")?.textContent).toContain(words.season.boardEmpty),
@@ -287,7 +289,7 @@ it.each([
   reads.settled = answered(season.status === "Settled" ? [season] : []);
   const { container, unmount } = await mount(1440);
   try {
-    expect(sectionNamed(container, "Season 1")).not.toBeNull();
+    expect(sectionNamed(container, "Season 2")).not.toBeNull();
     expect(raceStatus(container)!.includes(goalOfTheRace)).toBe(tellsTheGoal);
     expect(container.textContent).not.toContain(words.seasonBoard.raise);
   } finally {
@@ -342,7 +344,7 @@ const SEASON_TWO_BOARD = {
   isPending: false,
 };
 const endedRace = () => ({
-  ...ended(1, 2, ENDED_AT + 45 * 86_400),
+  ...ended(1, 1, ENDED_AT + 45 * 86_400),
   player_count: 2,
   aspect_members: { 1: 2, 2: 0, 3: 0, 4: 0 },
   aspect_race: {
@@ -648,11 +650,11 @@ it("opens a player's own season in place once it ended, and offers a watcher non
 
 it("keeps the last season's final standings while the next is only announced", async () => {
   openShard();
-  const start = ENDED_AT + 60 * 86_400;
+  const start = SEASON_TWO_NOW / 1000 + 86_400;
   const announced = {
     ...FRONTIER,
     game_id: 2,
-    season_number: 3,
+    season_number: 2,
     status: "Registration",
     day_index: null,
     day_ends_at: null,
@@ -932,7 +934,7 @@ it("combines all four Aspect rosters into the default Global Glory leaderboard w
 });
 
 it.each([1440, 390])(
-  "draws Season 1's goal and 4 Aspect cards from the directory without calling the Season 0 leaderboard at %ipx",
+  "draws Season 2's goal and 4 Aspect cards from the directory without calling the Season 0 leaderboard at %ipx",
   async (width) => {
     openShard();
     reads.directory = {
@@ -1221,7 +1223,7 @@ it("says each Aspect's status is loading between a day's end and the directory's
     4: NO_BOON,
   };
   const aspect_race = { ...FRONTIER.aspect_race, boons };
-  const day_ends_at = Math.floor(Date.now() / 1000) - 60;
+  const day_ends_at = SEASON_TWO_NOW / 1000 - 60;
   reads.directory = answered({ games: [{ ...FRONTIER, aspect_race, day_ends_at }] });
   const { container, unmount } = await mount(390);
   try {

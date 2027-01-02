@@ -1,10 +1,19 @@
 import type { FileRoutesById } from "@/routeTree.gen";
 
-export type Theme = "dark" | "light" | "system";
+const THEMES = ["dark", "light", "system"] as const;
+
+export type Theme = (typeof THEMES)[number];
+
+export const DEFAULT_THEME: Theme = "dark";
 
 export const THEME_STORAGE_KEY = "vite-ui-theme";
 
 const SITE_ROUTES: Array<keyof FileRoutesById> = ["/", "/games/", "/games/$slug", "/blitz", "/eternum"];
+
+/** The visitor's choice. Whatever else is saved counts as nothing saved. */
+export function chosenTheme(saved: string | null): Theme {
+  return THEMES.find((theme) => theme === saved) ?? DEFAULT_THEME;
+}
 
 /** The public website's pages, which are always dark. The other pages follow the visitor's choice. */
 export function isSiteRoute(routeId: string) {
@@ -22,10 +31,10 @@ export function firstPaintScript(routeId: string) {
   if (isSiteRoute(routeId)) return "document.documentElement.classList.add('dark');";
 
   return `(() => {
-    const theme = localStorage.getItem('${THEME_STORAGE_KEY}');
+    const saved = localStorage.getItem('${THEME_STORAGE_KEY}');
+    const theme = ${JSON.stringify(THEMES)}.includes(saved) ? saved : '${DEFAULT_THEME}';
     const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    const shouldUseDark =
-      theme === 'dark' || theme === null || (theme === 'system' && prefersDark);
+    const shouldUseDark = theme === 'dark' || (theme === 'system' && prefersDark);
     document.documentElement.classList.toggle('dark', shouldUseDark);
   })();`;
 }

@@ -119,6 +119,7 @@ export interface UiBox extends UiPlacement {
     latest?: { nearOldest?: () => void; moved?: (atLatest: boolean) => void };
   };
   pinned?: boolean;
+  fieldWithLine?: boolean;
   view?: () => UiMove | null;
   clipped?: boolean;
   untouched?: boolean;

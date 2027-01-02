@@ -1,4 +1,6 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
+
+import type { GameLayers } from "@/three/game-ui/game-layers";
 
 /** Less than this lost at the screen's foot is a browser bar coming and going, not an on-screen keyboard. */
 const KEYBOARD_LEAST_PX = 120;
@@ -52,13 +54,32 @@ export const onKeyboardOpened = (opened: () => void): (() => void) => {
 };
 
 /**
- * The on-screen keyboard's height now (0 closed), as useKeyboardInset last read it: for code that measures what the
- * keyboard moves (a sheet's anchor), so it measures again on every change of it, whatever caused the change.
+ * The on-screen keyboard's height now in screen pixels (0 closed), as useKeyboardInset last read it: for code that
+ * measures what the keyboard moves on the page (a sheet's anchor), so it measures again on every change of it, whatever
+ * caused the change. What is drawn in the game's layers reads useKeyboardHeightOn.
  */
 export const useKeyboardHeight = (): number =>
   useSyncExternalStore(
     follow,
     () => held,
+    () => 0,
+  );
+
+/**
+ * The on-screen keyboard's height in the units the layers draw in, which are not the screen's where a computer's
+ * interface is scaled. Read again when the keyboard changes and when the layers change size, so a new scale alone moves
+ * what stands on the keyboard.
+ */
+export const useKeyboardHeightOn = (layers: Pick<GameLayers, "scale" | "followSize">): number =>
+  useSyncExternalStore(
+    useCallback(
+      (change) => {
+        const stops = [follow(change), layers.followSize(change)];
+        return () => stops.forEach((stop) => stop());
+      },
+      [layers],
+    ),
+    () => held / layers.scale,
     () => 0,
   );
 

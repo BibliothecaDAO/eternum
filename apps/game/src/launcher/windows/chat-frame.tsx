@@ -2,6 +2,8 @@ import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { createContext, useContext, useEffect, useState } from "react";
 
 import { useFramePart } from "@/hooks/use-frame-part";
+import { useKeyboardHeightOn } from "@/hooks/use-keyboard-inset";
+import { launcherLayers } from "@/three/game-ui/game-layers";
 import type { UiPageSize } from "@/three/ui/parts/page";
 import { heightWithin } from "@/three/ui/ui-layout";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
@@ -122,11 +124,12 @@ export const launcherChatTop = (page: UiPageSize, isOpen: boolean): number => {
   return isOpen ? strip - GAP - openChatHeight(foot - IN_LAUNCHER.head) : strip;
 };
 
-export const useAtLowerRight = (draw: (width: number, height: number) => UiBox): void =>
+export const useAtLowerRight = (draw: (width: number, height: number) => UiBox): void => {
+  const keyboard = useKeyboardHeightOn(launcherLayers);
   usePlaceNotice((page) => {
     const { head } = IN_LAUNCHER;
     const { width, above } = besideHomesBar(page);
-    const height = page.height - placeMeasures(false).foot - above;
+    const height = page.height - placeMeasures(false).foot - Math.max(above, keyboard);
     return stack(
       [
         column([draw(width, height - head)], {
@@ -139,6 +142,7 @@ export const useAtLowerRight = (draw: (width: number, height: number) => UiBox):
       page,
     );
   });
+};
 
 const useMatchChatPanel = (content: ChatContent) => {
   const online = useRealtimeChatSelector((state) => Object.keys(state.onlinePlayers).length);
@@ -176,10 +180,16 @@ const MatchDockedChat = ({ content }: { content: ChatContent }) => {
   useFramePart("chat", {
     size: "tall",
     build: (space) =>
-      column([draw({ ...space, height: aboveStrip(space.height) }), matchStrip!(space.width, space.look)], {
-        gap: GAP,
-        element: { tag: "div", layer: { modal: false, close: content.close, closesOutside: true } },
-      }),
+      column(
+        [
+          draw({ ...space, height: matchStrip ? aboveStrip(space.height) : space.height }),
+          matchStrip?.(space.width, space.look),
+        ],
+        {
+          gap: GAP,
+          element: { tag: "div", layer: { modal: false, close: content.close, closesOutside: true } },
+        },
+      ),
   });
   useMarkFrameOpen(content.title, undefined, true);
   return null;

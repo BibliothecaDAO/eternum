@@ -38,6 +38,7 @@ type KeyboardKind = "text" | "email" | "numeric" | "decimal";
 interface UiTypingFieldOptions extends UiTypingOptions {
   hint?: string;
   error?: string;
+  alertsError?: boolean;
   labelUnseen?: boolean;
 }
 
@@ -118,7 +119,13 @@ export const fieldsOf = (look: UiLook) => {
     return stack([wellInput, mark], { grow, align: "center" });
   };
 
-  const typingField = ({ hint, error, labelUnseen = false, ...options }: UiTypingFieldOptions): UiBox => {
+  const typingField = ({
+    hint,
+    error,
+    alertsError = false,
+    labelUnseen = false,
+    ...options
+  }: UiTypingFieldOptions): UiBox => {
     const line = error ?? hint;
     return column(
       [
@@ -128,9 +135,12 @@ export const fieldsOf = (look: UiLook) => {
           refused: error !== undefined,
           attributes: { ...options.attributes, ...(line && { "aria-description": line }) },
         }),
-        line && text(line, type.label, error === undefined ? tone.muted : tone.bad),
+        line &&
+          text(line, type.label, error === undefined ? tone.muted : tone.bad, {
+            element: error !== undefined && alertsError ? { tag: "p", attributes: { role: "alert" } } : undefined,
+          }),
       ],
-      { gap: 6, grow: options.grow },
+      { gap: 6, grow: options.grow, fieldWithLine: error !== undefined },
     );
   };
 

@@ -2,8 +2,9 @@ import { REALMS_X_URL } from "@realms-world/chain";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Button } from "@/site/components/ui/button";
-import { useNavigate, Link, useLocation } from "@tanstack/react-router";
+import { useNavigate, Link, useRouterState } from "@tanstack/react-router";
 import { appUrl } from "@/site/lib/app-links";
+import { shownPathname } from "@/site/lib/shown-pathname";
 import { cn } from "@/site/lib/utils";
 import { HEADER_SCROLL_OFFSET } from "@/site/lib/constants";
 import { Bot, Coins, Compass, Gamepad2, Github, Handshake, Home, Menu, type LucideIcon } from "lucide-react";
@@ -38,7 +39,7 @@ export function TopBar() {
   const activeSectionTimeoutRef = useRef<number | null>(null);
   const railExpandTimeoutRef = useRef<number | null>(null);
   const navigate = useNavigate();
-  const location = useLocation();
+  const pathname = useRouterState({ select: shownPathname });
 
   useEffect(() => {
     const handleScroll = () => {
@@ -53,7 +54,7 @@ export function TopBar() {
     navigate({ to: "/" });
   };
 
-  const pageSections = useMemo(() => (location.pathname === "/" ? homeSections : []), [location.pathname]);
+  const pageSections = useMemo(() => (pathname === "/" ? homeSections : []), [pathname]);
   const railSections = pageSections;
 
   const scheduleActiveSection = useCallback((nextSection: string, immediate = false) => {
@@ -193,15 +194,17 @@ export function TopBar() {
                   to="/"
                   className={cn(
                     "realm-nav-link hover:text-primary transition-colors",
-                    location.pathname === "/" ? "realm-nav-link-active text-primary" : "text-foreground/75",
+                    pathname === "/" ? "realm-nav-link-active text-primary" : "text-foreground/75",
                   )}
                 >
                   Home
                 </Link>
                 <Link
                   to="/games"
-                  className="realm-nav-link text-foreground/75 hover:text-primary transition-colors"
-                  activeProps={{ className: "realm-nav-link-active text-primary" }}
+                  className={cn(
+                    "realm-nav-link hover:text-primary transition-colors",
+                    pathname?.startsWith("/games") ? "realm-nav-link-active text-primary" : "text-foreground/75",
+                  )}
                 >
                   Games
                 </Link>

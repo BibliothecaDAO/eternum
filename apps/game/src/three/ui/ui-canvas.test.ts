@@ -6,7 +6,7 @@ import { UiAtlas } from "./ui-atlas";
 import { UiCanvas } from "./ui-canvas";
 import { spinner } from "./parts/spinner";
 import { image, type UiPaint, type UiRing, type UiText } from "./ui-node";
-import { forgetTextMeasures } from "./ui-type";
+import { drawLettersAgain, forgetTextMeasures } from "./ui-type";
 
 const PAGE = { left: 0, top: 0, right: 100, bottom: 100 };
 const NAME: UiText = {
@@ -262,6 +262,20 @@ it("never cuts a letter that reaches past its own width, at either end", () => {
   expect(drawnWith({ actualBoundingBoxLeft: 3 }).left).toBeLessThanOrEqual(30 - 3);
   letters = PLAIN_LETTERS;
   forgetTextMeasures();
+});
+
+it("draws a line once, and again when its face has come back", () => {
+  drawWithAnyPen();
+  let uploads = 0;
+  const canvas = new UiCanvas({ initTexture: () => {}, copyTextureToTexture: () => (uploads += 1) }, () => {});
+  canvas.resize({ width: 100, height: 100, ratio: 1, sceneRatio: 1, origin: [0, 0] });
+  const paint = () => canvas.paint((painter) => painter.line(30, 0, NAME.text, NAME, PAGE));
+  paint();
+  paint();
+  expect(uploads).toBe(1);
+  drawLettersAgain();
+  paint();
+  expect(uploads).toBe(2);
 });
 
 const askForComing = (...urls: string[]) => {

@@ -1,4 +1,5 @@
-const LETTER_SHARE = 0.5;
+/** How wide a letter is for its size: a test sets it to what another face gives. */
+export const testLetters = { share: 0.5 };
 const USUAL_SIZE = 16;
 
 const penOfTheTestPage = () => ({
@@ -6,7 +7,7 @@ const penOfTheTestPage = () => ({
   letterSpacing: "",
   measureText(line: string) {
     const size = Number(/([\d.]+)px/.exec(this.font)?.[1] ?? USUAL_SIZE);
-    const width = line.length * size * LETTER_SHARE;
+    const width = line.length * size * testLetters.share;
     return { width, actualBoundingBoxLeft: 0, actualBoundingBoxRight: width };
   },
 });

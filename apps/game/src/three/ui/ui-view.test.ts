@@ -308,6 +308,71 @@ it("says when a tip opens and when it closes, once each, so what it reads can be
   expect(turns).toEqual([true, false]);
 });
 
+it.each([
+  { when: "at rest", wheeled: 0 },
+  { when: "while its rows glide", wheeled: 60 },
+])(
+  "rests a section opened $when, taller than its rows, with its title clear of their faded edge",
+  async ({ wheeled }) => {
+    let opened = "";
+    const section = (title: string) =>
+      kitOf(APP_LOOK).paneLine({
+        title,
+        lead: column([], { width: 26 }),
+        fold: {
+          open: opened === title,
+          toggle: () => ((opened = title), show()),
+          body: () => [column([], { height: 500 })],
+        },
+      });
+    const show = () =>
+      view.show(() =>
+        column([
+          column([...["First", "Second", "Third"].map(section), column([], { height: 400 })], {
+            height: 200,
+            scroll: {},
+          }),
+        ]),
+      );
+    const second = () => [...surface.querySelectorAll("button")].find((line) => line.textContent!.includes("Second"))!;
+    show();
+    surface.dispatchEvent(new WheelEvent("wheel", { deltaY: wheeled, clientX: 20, clientY: 20, cancelable: true }));
+    view.advance(0.02);
+    second().click();
+    expect(second().getAttribute("aria-expanded")).toBe("true");
+    view.advance(10);
+    let clearBy = Number.NaN;
+    await vi.waitFor(() => {
+      view.draw({
+        ...NOTHING_DRAWN,
+        line: (_x, y, said, _node, clip) =>
+          void (said === "Second" && (clearBy = y - (clip.fade!.from + clip.fade!.before))),
+      });
+      expect(clearBy).not.toBeNaN();
+    });
+    expect(clearBy).toBeGreaterThanOrEqual(0);
+  },
+);
+
+it("lets a tip go when what it stands on loses it or leaves", () => {
+  const turns: boolean[] = [];
+  view.dispose();
+  view = new UiView(surface, { ...appViewStyle(), tipTurned: (isOpen) => turns.push(isOpen) });
+  const show = (tip?: string) =>
+    view.show(() => row([column([], { width: 40, height: 40, element: { tag: "span", tip } })]));
+  const point = () =>
+    pointer("pointermove", [...surface.querySelectorAll("span")].find((mark) => mark.style.width === "40px")!, 20, 20);
+  show("Wood 10,012");
+  point();
+  show();
+  expect(turns).toEqual([true, false]);
+  pointer("pointerleave", surface, 0, 0);
+  show("Wood 10,012");
+  point();
+  view.show(() => row([]));
+  expect(turns).toEqual([true, false, true, false]);
+});
+
 it("opens a tip under a hanging mark, clear of the counter above it", () => {
   const tip = column([], { width: 60, height: 20, paint: { fill: INK } });
   const mark = column([], { width: 40, height: 40, offset: [0, 100], element: { tag: "span", tip } });

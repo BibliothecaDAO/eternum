@@ -1,7 +1,8 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
-import { framePlaces } from "@/three/game-ui/frame-places";
-import { openGameView } from "@/three/game-ui/game-layers";
+import { useKeyboardHeightOn } from "@/hooks/use-keyboard-inset";
+import { framePlaces, matchRailTop } from "@/three/game-ui/frame-places";
+import { gameLayers, openGameView } from "@/three/game-ui/game-layers";
 import { matchLook } from "@/three/game-ui/match-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { stack } from "@/three/ui/ui-node";
@@ -14,30 +15,36 @@ const MOST_SHARE = 0.5;
 const OPEN_HEIGHT = "--hud-chat-open";
 
 export const ChatCorner = ({ open }: { open: boolean }) => {
+  const opened = useRef<ReturnType<typeof openGameView> | null>(null);
+  const keyboard = useKeyboardHeightOn(gameLayers);
   useEffect(() => {
-    const { view, close } = openGameView("panel", kitOf(matchLook("blitz", false)).viewStyle);
+    const corner = openGameView("panel", kitOf(matchLook("blitz", false)).viewStyle);
+    opened.current = corner;
+    return () => {
+      corner.close();
+      opened.current = null;
+    };
+  }, []);
+  useEffect(() => {
     const show = () =>
-      view.show((width, height) => {
+      opened.current!.view.show((width, height) => {
+        const tall = framePlaces.partIn("sheet") ? DOCKED_CHAT.minimum : Math.min(MOST_HEIGHT, height * MOST_SHARE);
         const space = {
           width: DOCKED_CHAT.match,
-          height: framePlaces.partIn("sheet") ? DOCKED_CHAT.minimum : Math.min(MOST_HEIGHT, height * MOST_SHARE),
+          height: keyboard > 0 ? Math.min(tall, height - keyboard - EDGE - matchRailTop(width)) : tall,
           look: matchLook("blitz", false),
         };
         return stack([framePlaces.partIn("chat")?.build(space)], {
           width,
           height,
-          pad: [EDGE, EDGE, EDGE, EDGE],
+          pad: [EDGE, EDGE, EDGE + keyboard, EDGE],
           align: "end",
           justify: "end",
         });
       });
     show();
-    const stop = framePlaces.follow(show);
-    return () => {
-      stop();
-      close();
-    };
-  }, []);
+    return framePlaces.follow(show);
+  }, [keyboard]);
   useEffect(() => {
     if (!open) return;
     const { style } = document.documentElement;

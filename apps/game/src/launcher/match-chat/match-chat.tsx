@@ -2,6 +2,7 @@ import { useEffect } from "react";
 
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { useFramePart } from "@/hooks/use-frame-part";
+import { useKeyboardHeight } from "@/hooks/use-keyboard-inset";
 
 import { useHudNavForm } from "@/ui/features/frontier/hud/hud-places";
 import { useSheetSounds } from "@/ui/design-system/kit/front-sounds";
@@ -28,6 +29,7 @@ export const MatchChat = (chat: MatchChatProps) => (
 const ChatOnTheMap = ({ open, onOpenChange }: MatchChatProps) => {
   const isSignedIn = useIdentitySession().status === "signed-in";
   const docked = useHudNavForm() === "desktop";
+  const isTyping = useKeyboardHeight() > 0;
   const { setShellOpen } = useRealtimeChatActions();
   const { rooms, zoneId } = useGameChatRoom();
   const called = useChatKey(() => onOpenChange(true), isSignedIn);
@@ -39,9 +41,9 @@ const ChatOnTheMap = ({ open, onOpenChange }: MatchChatProps) => {
   }, [open, setShellOpen]);
   return (
     <>
-      {docked && !open && <ClosedChat strip={strip} />}
+      {docked && !open && !isTyping && <ClosedChat strip={strip} />}
       {open && (
-        <ChatStand.Provider value={{ place: "match", docked, called, matchStrip: strip }}>
+        <ChatStand.Provider value={{ place: "match", docked, called, matchStrip: isTyping ? undefined : strip }}>
           {docked && <OpenedSounds />}
           <ChatWindow rooms={rooms} onClose={close} />
         </ChatStand.Provider>

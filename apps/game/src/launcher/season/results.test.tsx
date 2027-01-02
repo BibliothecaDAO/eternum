@@ -24,7 +24,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { ResultsPage } from "../results-page";
 import { VictoryView } from "../victory/victory-view";
-import { expectedEnd, playtest } from "@/testing/season-dates";
+import { expectedEnd, playtest, SEASON_TWO_NOW } from "@/testing/season-dates";
 import { SeasonView } from "./season-view";
 
 const SEASON_ONE = "/results/0x50524f44554354494f4e5f31386564363065633966633533656334-1";
@@ -90,6 +90,7 @@ const signIn = () =>
   });
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: SEASON_TWO_NOW });
   names.row = null;
   Object.assign(prized, { is: false, rank: 2 });
   Object.assign(shard, { isListed: false, isRace: false, isDown: false });
@@ -130,9 +131,13 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  await leaveLauncherPages();
-  vi.unstubAllGlobals();
-  useIdentitySessionStore.setState({ status: "loading", session: null });
+  try {
+    await leaveLauncherPages();
+  } finally {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    useIdentitySessionStore.setState({ status: "loading", session: null });
+  }
 });
 
 const open = async (at: string, width?: number) =>

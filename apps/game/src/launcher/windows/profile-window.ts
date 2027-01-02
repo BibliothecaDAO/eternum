@@ -15,7 +15,6 @@ import { row, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 import { nameRefusal } from "@/ui/modules/identity/identity-failures";
 
-import { failureText } from "./failure-text";
 import { smallWindow } from "./small-window";
 import { useSmallWindow } from "./window-slot";
 
@@ -28,7 +27,7 @@ export const useProfileForm = (user: Session["user"], firstPortrait: string | nu
   const [typed, setTyped] = useState(current ?? user.suggestedName ?? "");
   const [face, setFace] = useState<string | null>(user.image ?? firstPortrait);
   const [saving, setSaving] = useState(false);
-  const [refusal, setRefusal] = useState<string | null>(null);
+  const [refusal, setRefusal] = useState<{ name: string; line: string } | null>(null);
 
   const name = typed.trim();
   const violation = nameRuleViolation(name);
@@ -42,16 +41,22 @@ export const useProfileForm = (user: Session["user"], firstPortrait: string | nu
       await identityClient.updateUser({ name, ...(face !== null && { image: face }) });
       onSaved();
     } catch (cause) {
-      setRefusal(nameRefusal(cause));
+      setRefusal({ name, line: nameRefusal(cause) });
     } finally {
       setSaving(false);
     }
   };
-  const type = (next: string) => {
-    setRefusal(null);
-    setTyped(next);
+  return {
+    typed,
+    face,
+    violation,
+    refusal: refusal?.name === name ? refusal.line : null,
+    canSave,
+    saving,
+    type: setTyped,
+    choose: setFace,
+    save: () => void save(),
   };
-  return { typed, face, violation, refusal, canSave, saving, type, choose: setFace, save: () => void save() };
 };
 
 export type ProfileForm = ReturnType<typeof useProfileForm>;
@@ -91,7 +96,9 @@ export const profileForm = (form: ProfileForm, width: number): UiChildren => {
       value: form.typed,
       mostLetters: NAME_MAX_LENGTH,
       hint: empty ? words.signIn.pickName : undefined,
-      error: empty ? undefined : (form.violation ?? undefined),
+      error: form.refusal ?? (empty ? undefined : (form.violation ?? undefined)),
+      alertsError: form.refusal !== null,
+      attributes: { enterkeyhint: "done" },
       onType: form.type,
       onKey: (key) => {
         if (key !== "Enter") return false;
@@ -99,7 +106,6 @@ export const profileForm = (form: ProfileForm, width: number): UiChildren => {
         return true;
       },
     }),
-    failureText(form.refusal),
     portraitGrid(form.face, form.choose, width),
     windowKit().button(words.profile.save, form.save, {
       kind: "send",
