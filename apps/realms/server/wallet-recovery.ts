@@ -1,3 +1,4 @@
+import { revokeGameAccess } from "./game-access";
 import { WALLET_SENDS_PER_DAY } from "@realms-world/identity";
 import {
   callsMatch,
@@ -419,6 +420,7 @@ const settle = (
           db
             .prepare(`UPDATE default_wallets SET credential_id = ?, public_key_x = ? WHERE realms_id = ?`)
             .bind(adopted.credentialId, adopted.publicKeyX, attempt.realms_id),
+          ...revokeGameAccess(db, attempt.realms_id),
           ...tellRecovered(db, attempt),
         ]
       : []),

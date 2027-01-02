@@ -1,3 +1,4 @@
+import { resumeGameDevices } from "./game-enrollment";
 import { Effect } from "effect";
 import { encodeChainName } from "@realms-world/chain";
 import { finishAccountDeletions } from "./account-deletion";
@@ -36,6 +37,7 @@ export const identityCronSteps = (env: IdentityEnv): CronSteps => ({
   "deliver recovery pushes": () => deliverRecoveryPushes(env),
   "forget past sign-in mails": () => forgetPastSignInMails(env.DB),
   "finish account deletions": () => finishAccountDeletions(env),
+  "resume game devices": () => resumeGameDevices(env),
   "mint bought gift Seals": () => mintBoughtGiftSeals(giftSealWorldOf(env, fetch)),
   "deliver redeemed Seals": () => deliverSeals(sealCodeWorldOf(env, fetch)),
   "deliver queued Welcome Packs": () => deliverQueuedWelcomePacks(sealCodeWorldOf(env, fetch)),

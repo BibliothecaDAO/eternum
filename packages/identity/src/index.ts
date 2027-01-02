@@ -18,3 +18,4 @@ export * from "./controller-wallet";
 export * from "./slow-tap";
 export * from "./types";
 export * from "./visit-report";
+export * from "./game-login";

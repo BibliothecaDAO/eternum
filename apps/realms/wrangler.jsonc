@@ -39,6 +39,7 @@
         { "name": "SIGN_IN_RATE_LIMIT", "namespace_id": "1007", "simple": { "limit": 120, "period": 60 } },
       ],
       "services": [
+        { "binding": "GAME_OPERATOR", "service": "realms-game-operator-staging" },
         { "binding": "GUARDIAN", "service": "realms-guardian-staging" },
         { "binding": "LAUNCH", "service": "realms-launch-staging" },
         { "binding": "VALUE_RELAY", "service": "realms-value-relay-staging", "entrypoint": "ValueOperator" },
