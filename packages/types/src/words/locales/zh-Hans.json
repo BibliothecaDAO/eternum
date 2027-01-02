@@ -2819,6 +2819,7 @@
   "notice.wrongOwner": "不是你的领地",
   "notice.noRecipe": "下一等级无可用配方",
   "notice.needResources": "资源不足",
+  "identity.reauthenticate": "请重新登录以确认此更改。",
   "identity.INVALID_OTP": "验证码错误，请检查后重试。",
   "identity.TOO_MANY_ATTEMPTS": "尝试次数过多，请重新获取验证码。",
   "identity.WALLET_NOT_DEPLOYED": "请先在 {label} 上部署此钱包。",

@@ -31,6 +31,7 @@ it.each([
   ["social", "access_denied", message("identity.access_denied")],
   ["social", "please_restart_the_process", message("identity.please_restart_the_process")],
   ["handoff", "HANDOFF_NOT_STARTED", message("identity.HANDOFF_NOT_STARTED")],
+  ["wallet", "reauthenticate", message("identity.reauthenticate")],
 ] as const)("says what to do when %s is refused with %s", (action, code, sentence) => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   expect(refused(action, code)).toBe(sentence);

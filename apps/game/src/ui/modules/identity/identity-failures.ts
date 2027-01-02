@@ -28,7 +28,7 @@ export class WrongNetworkError extends Error {}
  */
 const NAMED_REFUSALS: Record<string, string> = {
   get reauthenticate() {
-    return words.profile.signInAgain;
+    return message("identity.reauthenticate");
   },
   get INVALID_OTP() {
     return message("identity.INVALID_OTP");
