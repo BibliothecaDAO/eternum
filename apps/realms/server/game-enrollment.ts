@@ -67,6 +67,7 @@ export async function reconcileDevice(env: IdentityEnv, id: string): Promise<Gam
     const realmsId = job.realms_id;
     const login = { realmsId, chainId, target, account: realmsAccountAddress(realmsId, accountClass, registryAddress) };
     await applyDevice(db, env.GAME_OPERATOR, job, token, login);
+    if (job.state === "removing") throw new RevokedDevice();
     return login;
   } finally {
     await db.prepare("DELETE FROM game_locks WHERE token=?").bind(token).run();

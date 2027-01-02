@@ -5723,6 +5723,8 @@ describe("shared links", () => {
       "default_wallets.realms_id",
       "external_payment_quotes.owner",
       "fragment_quotes.owner",
+      "game_devices.realms_id",
+      "game_locks.realms_id",
       "referral_bank.friend",
       "referral_friends.friend",
       "refused_payments.owner",

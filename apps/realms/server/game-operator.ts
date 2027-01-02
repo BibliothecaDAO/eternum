@@ -14,7 +14,7 @@ const provider = () =>
   new RpcProvider({
     nodeUrl: release.rpc,
     blockIdentifier: "latest",
-    baseFetch: async (url, init) => {
+    baseFetch: async (url: RequestInfo | URL, init?: RequestInit) => {
       const response = await fetch(url, { ...init, redirect: "manual" });
       if (!response.ok) throw new Error("game_rpc_failed");
       return response;
@@ -92,7 +92,10 @@ export default class RegistryOperator extends WorkerEntrypoint<Secrets> implemen
   }
 
   async settled(hash: string) {
-    const receipt = await provider().waitForTransaction(hash, { retries: 5, retryInterval: 1000 });
-    return receipt.finality_status === "ACCEPTED_ON_L2" || receipt.finality_status === "ACCEPTED_ON_L1";
+    const receipt = await provider().waitForTransaction(hash, { retries: 5, retryInterval: 1000, errorStates: [] });
+    return (
+      "finality_status" in receipt &&
+      (receipt.finality_status === "ACCEPTED_ON_L2" || receipt.finality_status === "ACCEPTED_ON_L1")
+    );
   }
 }

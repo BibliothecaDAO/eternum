@@ -12,7 +12,7 @@ import { json, readBody } from "./http";
 const felt = z
   .string()
   .regex(/^0x[1-9a-f][0-9a-f]{0,62}$/)
-  .refine((value) => BigInt(value) < ec.starkCurve.CURVE.p);
+  .refine((value) => /^0x[0-9a-f]+$/.test(value) && BigInt(value) < ec.starkCurve.CURVE.p);
 const deviceKey = felt.refine((value) => {
   try {
     ec.starkCurve.ProjectivePoint.fromHex("02" + value.slice(2).padStart(64, "0")).assertValidity();
@@ -65,6 +65,9 @@ export async function gameLogin(request: Request, env: IdentityEnv, path: string
   return response;
 }
 
+const matchesRelease = (input: GameChallengeRequest, release: Release) =>
+  input.gameSlug === release.gameSlug && input.registryAddress === release.registryAddress;
+
 async function post(request: Request, env: IdentityEnv, path: string, release: Release) {
   if (request.method !== "POST" || request.headers.has("cookie") || request.headers.has("authorization"))
     return denied();
@@ -74,11 +77,17 @@ async function post(request: Request, env: IdentityEnv, path: string, release: R
   const body = await readBody(request, 16000)
     .then((value) => JSON.parse(value))
     .catch(() => null);
-  const parsed = (path === "/api/challenge" ? challenge : assertion).safeParse(body);
+  if (path === "/api/device") {
+    const parsed = assertion.safeParse(body);
+    if (!parsed.success) return malformed();
+    if (!matchesRelease(parsed.data, release)) return denied();
+    return authenticate(env, release, parsed.data);
+  }
+  const parsed = challenge.safeParse(body);
   if (!parsed.success) return malformed();
-  const input: GameChallengeRequest | GameDeviceRequest = parsed.data;
-  if (input.gameSlug !== release.gameSlug || input.registryAddress !== release.registryAddress) return denied();
-  if ("id" in input) return authenticate(env, release, input);
+  const input = parsed.data;
+  if (!matchesRelease(input, release)) return denied();
+
   const result: GameChallenge = { id: randomToken(), challenge: randomToken(), rpId: release.rpId };
   await env.DB.prepare("INSERT INTO game_challenges(id,challenge,release,device,expires) VALUES(?,?,?,?,?)")
     .bind(result.id, result.challenge, JSON.stringify(release), input.deviceKey, Date.now() + 120000)
@@ -140,7 +149,7 @@ async function authenticate(env: IdentityEnv, release: Release, input: GameDevic
 async function claimDevice(db: D1Database, input: GameDeviceRequest, credential: Credential, counter: number) {
   const token = randomToken();
   const owner = credential.realms_id;
-  const [claim, , job] = await db.batch([
+  const [claim, , job] = await db.batch<{ id: string }>([
     db
       .prepare(
         `UPDATE game_challenges SET claim=? WHERE id=? AND claim IS NULL AND expires>?
@@ -161,5 +170,5 @@ async function claimDevice(db: D1Database, input: GameDeviceRequest, credential:
       )
       .bind(owner, input.id, token),
   ]);
-  return claim?.meta.changes === 1 ? (job?.results[0]?.id as string | undefined) : undefined;
+  return claim?.meta.changes === 1 ? job?.results[0]?.id : undefined;
 }

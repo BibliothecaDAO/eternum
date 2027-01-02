@@ -99,6 +99,8 @@ const spendCode = async (auth: IdentityAuth, db: D1Database, user: User, otp: st
 };
 
 export const DELETED_BY_REALMS_ID = [
+  ["game_credentials", "realms_id"],
+  ["game_registrations", "realms_id"],
   ["notification_preferences", "owner"],
   ["notification_push_subscriptions", "owner"],
   ["realms_accounts", "realmsId"],

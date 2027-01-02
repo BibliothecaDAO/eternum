@@ -219,3 +219,69 @@ it("answers the session without waiting for its browser's record, and still writ
   finishWrite();
   await expect(Promise.all(afterResponse)).resolves.toHaveLength(1);
 });
+
+it("only opens the two staging game endpoints to the exact game origin", async () => {
+  const game = "https://zkube.dev-realms.party";
+  const call = (path: string, source: string, headers = "Content-Type", method = "POST") =>
+    routeIdentityRequest(
+      new Request(env.BASE_URL + path, {
+        method: "OPTIONS",
+        headers: { origin: source, "Access-Control-Request-Method": method, "Access-Control-Request-Headers": headers },
+      }),
+      env,
+      auth,
+      platform,
+    );
+  expect((await call("/api/device", game)).status).toBe(403);
+  env = { ...env, ENVIRONMENT: "staging" };
+  expect((await call("/api/device", game)).status).toBe(403);
+  env = { ...env, BASE_URL: "https://play.dev-realms.party" };
+  for (const path of ["/api/challenge", "/api/device"]) {
+    const preflight = await call(path, game);
+    expect(preflight.status).toBe(204);
+    expect(Object.fromEntries(preflight.headers)).toEqual({
+      "access-control-allow-origin": game,
+      "access-control-allow-methods": "POST",
+      "access-control-allow-headers": "Content-Type",
+      "cache-control": "no-store",
+      vary: "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    });
+    for (const source of [
+      "null",
+      "https://sibling.dev-realms.party",
+      game + ".example.org",
+      "https://zkube.realms.party",
+    ]) {
+      const response = await call(path, source);
+      expect(response.status).toBe(403);
+      expect(response.headers.has("access-control-allow-origin")).toBe(false);
+    }
+    expect((await call(path, game, "content-type, authorization")).status).toBe(403);
+    expect((await call(path, game, "content-type", "GET")).status).toBe(403);
+    const bad = await routeIdentityRequest(
+      new Request(env.BASE_URL + path, { method: "POST", headers: { origin: game } }),
+      env,
+      auth,
+      platform,
+    );
+    expect(bad.status).toBe(400);
+    expect(bad.headers.get("access-control-allow-origin")).toBe(game);
+    expect(bad.headers.get("access-control-allow-credentials")).toBeNull();
+    expect(bad.headers.get("cache-control")).toBe("no-store");
+  }
+  for (const path of [
+    "/api/devices",
+    "/api/game/registration/options",
+    "/api/game/registration/finish",
+    "/api/game/devices/revoke",
+  ]) {
+    const denied = await routeIdentityRequest(
+      new Request(env.BASE_URL + path, { method: "POST", headers: { origin: game } }),
+      env,
+      auth,
+      platform,
+    );
+    expect(denied.status).toBe(403);
+    expect(denied.headers.get("access-control-allow-origin")).toBeNull();
+  }
+});
