@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { recordLoadPassed } from "../../apps/herald-rs/check/load-proof";
+import { recordLoadPassed } from "../../apps/frontier-projection/check/load-proof";
 import { root } from "./settings";
 
 test("all public commands start in an export without installed dependencies", async () => {
@@ -17,7 +17,9 @@ test("all public commands start in an export without installed dependencies", as
     mkdirSync(privateDirectory, { mode: 0o700 });
     mkdirSync(bin);
     cpSync(join(root, "deploy/first"), join(exported, "deploy/first"), { recursive: true });
-    cpSync(join(root, "apps/herald-rs/check"), join(exported, "apps/herald-rs/check"), { recursive: true });
+    cpSync(join(root, "apps/frontier-projection/check"), join(exported, "apps/frontier-projection/check"), {
+      recursive: true,
+    });
     cpSync(join(root, "package.json"), join(exported, "package.json"));
     writeFileSync(join(exported, "deploy/first/commit.txt"), "a".repeat(40));
     // Reach the SSH boundary without contacting or changing a real shard.

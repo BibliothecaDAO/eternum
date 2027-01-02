@@ -54,5 +54,5 @@ class BuildImagesTest(unittest.TestCase):
 
     def test_equal_herald_sources_build_the_same_binary(self):
         dockerfile = (shard.ROOT / 'deploy/shard/Dockerfile').read_text()
-        herald = dockerfile.split(' AS herald-rs-build\n', 1)[1].split('\nFROM ', 1)[0]
+        herald = dockerfile.split(' AS herald-build\n', 1)[1].split('\nFROM ', 1)[0]
         self.assertIn('RUN SOURCE_DATE_EPOCH=0 taskset -c 8-11 cargo build', herald)

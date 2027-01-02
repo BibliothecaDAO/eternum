@@ -31,12 +31,12 @@ jobs:
       - name: Build shared packages
         run: pnpm run build:packages
       - name: Typecheck Herald's table export and checks
-        run: pnpm exec tsc -p apps/herald-rs/tsconfig.json
+        run: pnpm exec tsc -p apps/frontier-projection/tsconfig.json
       - name: Install the Herald image's Rust toolchain
         run: rustup toolchain install 1.89.0 --profile minimal
       - name: Build Herald and run its unit tests
         run: |
-          cargo +1.89.0 build --release --locked --manifest-path apps/herald-rs/Cargo.toml
-          cargo +1.89.0 test --release --locked --manifest-path apps/herald-rs/Cargo.toml
+          cargo +1.89.0 build --release --locked --manifest-path apps/frontier-projection/Cargo.toml
+          cargo +1.89.0 test --release --locked --manifest-path apps/frontier-projection/Cargo.toml
       - name: Run the value relay's, the Deep alerts' and the deployer's reads against Herald
-        run: bun apps/herald-rs/check/readers.ts
+        run: bun apps/frontier-projection/check/readers.ts

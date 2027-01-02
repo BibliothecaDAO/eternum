@@ -45,7 +45,7 @@ test.each(jobs)("refuses an omitted job: $id", (job) => {
 test("refuses a partial command and a narrower dependency scope", () => {
   const partial = source.replace(
     "bun scripts/ci/run.ts herald/readers",
-    "bun test apps/herald-rs/check/readers.test.ts",
+    "bun test apps/frontier-projection/check/readers.test.ts",
   );
   expect(parityProblems(partial, jobs, paths)).toEqual([FLOW_DRIFT]);
   const missingRelease = source.replaceAll("deploy/release/ ", "");

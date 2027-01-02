@@ -1,7 +1,7 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
 import * as failureTools from "./errors";
 import * as processTools from "./process";
-import * as loadProof from "../../apps/herald-rs/check/load-proof";
+import * as loadProof from "../../apps/frontier-projection/check/load-proof";
 import { deployShard, artifactsReady, artifactFiles, operatorTokenMatches, valueSources } from "./box";
 import {
   mkdtempSync,

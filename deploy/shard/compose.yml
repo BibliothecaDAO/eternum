@@ -43,8 +43,7 @@ x-init: &init
 x-herald: &herald
   logging: *logging
   image: ${SHARD_HERALD_IMAGE:?Use the published Herald image digest}
-  entrypoint:
-    ["/bin/sh", "-ec", 'set -a; . /runtime/herald.env; . /config/proxy.env; exec /app/herald-rs "$$@"', "herald-rs"]
+  entrypoint: ["/bin/sh", "-ec", 'set -a; . /runtime/herald.env; . /config/proxy.env; exec /app/herald "$$@"', "herald"]
   environment: { HANDOVER_DIRECTORY: /handover }
   volumes:
     - public-config:/config:ro

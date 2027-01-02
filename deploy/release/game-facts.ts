@@ -5,14 +5,6 @@
  *   bun deploy/release/game-facts.ts snapshot <dev|production> <game_id> <out.json>
  *   bun deploy/release/game-facts.ts diff <before.json> <after.json> [--expect Model,Model.member,...]
  *
- * A snapshot is Herald's own checkpoint (its whole fold, saved every 100 blocks), read from the shard's database over
- * SSH, read-only, and narrowed to the game's rows. It is refused for a game the checkpoint does not hold, or one Herald
- * has finalized (it evicts their gameplay rows, so what is left is not their progress). A diff compares two snapshots
- * of one game on one chain, world and schema, and refuses anything else (exit 2). It lists every row added, removed or
- * changed, with the members that changed, and fails (exit 1) when any of them is outside --expect: the models (or single
- * members) the release is meant to change. A release moves the game's pin, so name it too, as release 4 would:
- * --expect GameRegistry.end_at,GameRelease.release_id. Players' own moves change rows as well, so take both snapshots of
- * a game nobody is playing, the second once its block is past the release's transaction.
  */
 import { writeFileSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
@@ -138,19 +130,18 @@ const felt = (value: string) => `0x${BigInt(value).toString(16)}`;
 async function readCheckpoint(environment: string) {
   if (environment !== "dev" && environment !== "production") throw new Error("Choose dev or production");
   const target = environments[environment];
-  const query =
-    "select chain || ' ' || world_address || ' ' || confirmed_block || ' ' || " +
-    "translate(encode(payload, 'base64'), E'\\n', '') from herald_fold_checkpoints";
+  const command = "set -a; . /runtime/herald.env; exec /app/herald export";
   const output = await boxRead(
     target,
-    `sudo -n docker compose --project-directory ${shell(target.runDirectory)} exec -T postgres psql -U herald -d herald -At -c ${shell(query)}`,
+    `sudo -n docker compose --project-directory ${shell(target.runDirectory)} exec -T herald /bin/sh -ec ${shell(command)} | gzip -1 | base64 -w0`,
   );
-  const rows = output.trim().split("\n").filter(Boolean);
-  if (rows.length !== 1) throw new Error(`Expected one Herald checkpoint, found ${rows.length}`);
-  const [chain, world, block, payload] = rows[0]!.split(" ");
-  const checkpoint = JSON.parse(gunzipSync(Buffer.from(payload!, "base64")).toString("utf8")) as FoldCheckpoint;
-  if (felt(checkpoint.world_address) !== felt(world!)) throw new Error("The checkpoint's world differs from its row");
-  return { checkpoint, at: { chain: chain!, confirmedBlock: Number(block) } };
+  const recording = gunzipSync(Buffer.from(output.trim(), "base64")).toString("utf8");
+  const end = recording.indexOf("\n");
+  if (end < 0) throw new Error("Missing Frontier checkpoint");
+  const at = JSON.parse(recording.slice(0, end));
+  const checkpoint = JSON.parse(recording.slice(end + 1)) as FoldCheckpoint;
+  if (!Number.isSafeInteger(at.confirmedBlock) || !at.chain) throw new Error("Invalid Frontier checkpoint header");
+  return { checkpoint, at };
 }
 
 export async function readGameFacts(environment: string, gameId: number): Promise<GameFacts> {

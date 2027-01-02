@@ -159,9 +159,10 @@ def prepare_runtime_files(directory, environment):
         })
     password = read_private_environment(database)["POSTGRES_PASSWORD"]
     write_private_environment(directory / "herald.env", {
-        "PORT": "3003", "HERALD_RPC_URL": "http://madara:9944/rpc/v0_10_2",
+        "PORT": "3003", "NODE_RPC_URL": "http://madara:9944/rpc/v0_10_2",
         "HERALD_PUBLIC_RPC_URL": environment["HERALD_PUBLIC_RPC_URL"],
         "NATIVE_WORLD_MANIFEST": "/config/native-world.json",
+        "ATHANOR_RELEASE_FILE": "/config/athanor-release.json", "POLL_INTERVAL_MS": "10",
         "DATABASE_URL": f"postgres://herald:{password}@postgres:5432/herald",
     })
 

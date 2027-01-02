@@ -34,7 +34,7 @@ contracts/l3/world-native   Cairo contracts: the world and its rules
 Madara sequencer            one appchain per shard (deploy/shard, deploy/athanor)
         │ blocks
         ▼
-Herald (apps/herald-rs)     folds confirmed blocks; streams snapshots and ordered diffs over one WebSocket
+Herald (apps/frontier-projection)     folds confirmed blocks; streams snapshots and ordered diffs over one WebSocket
         │
         ▼
 native fact store           packages/core: the client's one store of current game facts
@@ -49,23 +49,23 @@ Workers.
 
 ## Repository layout
 
-| Path                                                     | What                                                                                                                                         |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`apps/game`](./apps/game/README.md)                     | The game client: React, Vite, three.js                                                                                                       |
-| [`apps/herald-rs`](./apps/herald-rs/README.md)           | Reads the chain for clients: snapshots, ordered diffs, transaction outcomes                                                                  |
-| [`apps/game-docs`](./apps/game-docs/README.md)           | docs.realms.party (Vocs)                                                                                                                     |
-| `apps/realms`                                            | Identity Worker: sign-in, accounts, the shard directory, ratings, chat                                                                       |
-| [`apps/launch-service`](./apps/launch-service/README.md) | Game launches and Blitz slots                                                                                                                |
-| [`apps/value-relay`](./apps/value-relay/README.md)       | Ledger reads and payouts between the shards and Starknet                                                                                     |
-| `apps/web`                                               | realms.world                                                                                                                                 |
-| `apps/admin`, `guardian`, `status`, `status-monitor`     | The operator page, device-change approvals, the public status page and its monitor                                                           |
-| `apps/indexer`, `apps/amm-indexer`                       | Starknet indexers: Realms, the bridge and veLORDS; the AMM                                                                                   |
-| [`packages`](./packages/README.md)                       | Shared libraries: game logic and the sync runtime (`core`), types, chain, identity, provider                                                 |
-| `contracts/l3`                                           | The appchain's contracts: the world, player accounts, the VRF verifier                                                                       |
-| `contracts/l2`                                           | Starknet contracts: [ledger](./contracts/l2/ledger/README.md), MMR, tokens, collectibles, marketplace, [AMM](./contracts/l2/ammv2/README.md) |
-| `config`                                                 | Balance sources, generated presets and the deployer                                                                                          |
-| [`deploy`](./deploy/athanor/README.md)                   | Shards, environment setup and releases                                                                                                       |
-| [`docs`](./docs/README.md)                               | A map of the repo's documentation, architecture notes and plans                                                                              |
+| Path                                                               | What                                                                                                                                         |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`apps/game`](./apps/game/README.md)                               | The game client: React, Vite, three.js                                                                                                       |
+| [`apps/frontier-projection`](./apps/frontier-projection/README.md) | Reads the chain for clients: snapshots, ordered diffs, transaction outcomes                                                                  |
+| [`apps/game-docs`](./apps/game-docs/README.md)                     | docs.realms.party (Vocs)                                                                                                                     |
+| `apps/realms`                                                      | Identity Worker: sign-in, accounts, the shard directory, ratings, chat                                                                       |
+| [`apps/launch-service`](./apps/launch-service/README.md)           | Game launches and Blitz slots                                                                                                                |
+| [`apps/value-relay`](./apps/value-relay/README.md)                 | Ledger reads and payouts between the shards and Starknet                                                                                     |
+| `apps/web`                                                         | realms.world                                                                                                                                 |
+| `apps/admin`, `guardian`, `status`, `status-monitor`               | The operator page, device-change approvals, the public status page and its monitor                                                           |
+| `apps/indexer`, `apps/amm-indexer`                                 | Starknet indexers: Realms, the bridge and veLORDS; the AMM                                                                                   |
+| [`packages`](./packages/README.md)                                 | Shared libraries: game logic and the sync runtime (`core`), types, chain, identity, provider                                                 |
+| `contracts/l3`                                                     | The appchain's contracts: the world, player accounts, the VRF verifier                                                                       |
+| `contracts/l2`                                                     | Starknet contracts: [ledger](./contracts/l2/ledger/README.md), MMR, tokens, collectibles, marketplace, [AMM](./contracts/l2/ammv2/README.md) |
+| `config`                                                           | Balance sources, generated presets and the deployer                                                                                          |
+| [`deploy`](./deploy/athanor/README.md)                             | Shards, environment setup and releases                                                                                                       |
+| [`docs`](./docs/README.md)                                         | A map of the repo's documentation, architecture notes and plans                                                                              |
 
 Contributors start with [`AGENTS.md`](./AGENTS.md), the coding and review standard for the whole repo, and
 [`CONTRIBUTING.md`](./CONTRIBUTING.md).
