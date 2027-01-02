@@ -25,7 +25,7 @@ import { ControllerDestination, openMigration } from "./controller-migration";
 import { failureText } from "./failure-text";
 import { walletUnread } from "./passkey-window";
 import { smallWindow } from "./small-window";
-import { type SignedInPlayer, useWalletCreation, type WalletChange } from "./use-wallet-change";
+import { type SignedInPlayer, useGameAccess, useWalletCreation, type WalletChange } from "./use-wallet-change";
 import { WalletAlert } from "./wallet-alert";
 import { WalletCodeWindow } from "./wallet-code-window";
 import { WalletRecoveryWindow } from "./wallet-recovery-window";
@@ -123,6 +123,7 @@ const PrizeWalletStages = ({
     case "wallet":
       return (
         <LinkedWindow
+          player={player}
           address={linked!}
           controller={controller}
           resume={returning && controller === false ? () => destination(linked!) : undefined}
@@ -250,6 +251,7 @@ const useWaitingPrize = (): UiChildren => {
 };
 
 const LinkedWindow = ({
+  player,
   address,
   controller,
   resume,
@@ -258,6 +260,7 @@ const LinkedWindow = ({
   recovery,
   onClose,
 }: {
+  player: SignedInPlayer;
   address: string;
   controller: boolean | undefined;
   resume?: () => void;
@@ -267,6 +270,7 @@ const LinkedWindow = ({
   onClose: () => void;
 }) => {
   const { wallet, failed, retry } = useDefaultWallet();
+  const game = useGameAccess(player, !!wallet);
   const isRealms = isLinkedRealmsWallet(wallet, address);
   const hasAnotherChoice = !isRealms || opensThirdPartySignIn();
   const title = controller
@@ -311,6 +315,19 @@ const LinkedWindow = ({
             iconUrl: iconUrl("external-link"),
           }),
         recoveryButton(),
+        game.access &&
+          (!game.access.enabled || game.access.devices.length > 0) &&
+          windowKit().read(words.wallet.gameScope),
+        game.access &&
+          !game.access.enabled &&
+          windowKit().button(words.wallet.enableGame, () => game.change(), { disabled: game.busy }),
+        ...(game.access?.devices ?? []).map((device) =>
+          windowKit().button(words.wallet.revokeGame(device.slice(-8)), () => game.change(device), {
+            kind: "danger",
+            disabled: game.busy,
+          }),
+        ),
+        failureText(game.error),
         row(
           [
             icon(iconUrl("clock"), 22),

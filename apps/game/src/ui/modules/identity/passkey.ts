@@ -1,4 +1,10 @@
-import type { DefaultWallet, NewPasskey } from "@realms-world/identity";
+import {
+  gameRpId,
+  type DefaultWallet,
+  type NewPasskey,
+  type GameRegistrationOptions,
+  type GameRegistration,
+} from "@realms-world/identity";
 import { passkeyChallenge, passkeyOwnerSignature } from "@realms-world/identity/wallet";
 
 /** The browser cannot make or use a passkey here: no WebAuthn, or a wallet made on another site. */
@@ -22,28 +28,47 @@ const hasWebAuthn = () => typeof window !== "undefined" && "PublicKeyCredential"
 export const createPasskey = async (
   account: { realmsId: string; email: string; name: string },
   /** A recovery's: the passkey it replaces, which this device must not hold (it would be overwritten, not recovered). */
-  replacing?: string,
+  ceremony:
+    | { replacing: string; rpId: string }
+    | { options: GameRegistrationOptions; finish: (input: GameRegistration) => Promise<{ credentialId: string }> },
 ): Promise<NewPasskey> => {
   if (!hasWebAuthn()) throw new PasskeyUnavailableError("passkey_unsupported");
+  const options = "options" in ceremony ? ceremony.options : null;
+  const replacing = "replacing" in ceremony ? ceremony.replacing : undefined;
+  const rpId = "rpId" in ceremony ? ceremony.rpId : ceremony.options.rpId;
+  if (options && rpId !== gameRpId(window.location.origin)) throw new PasskeyUnavailableError("passkey_elsewhere");
   const credential = (await navigator.credentials.create({
     publicKey: {
-      rp: { id: window.location.hostname, name: "Realms" },
+      rp: { id: rpId, name: "Realms" },
       // A user handle is at most 64 bytes: the Realms id's hex digits fit, its "0x" would not.
       user: {
-        id: new TextEncoder().encode(account.realmsId.replace(/^0x/, "")),
+        id: options ? fromBase64Url(options.userHandle) : new TextEncoder().encode(account.realmsId.replace(/^0x/, "")),
         name: account.email,
         displayName: account.name,
       },
-      challenge: crypto.getRandomValues(new Uint8Array(32)),
+      challenge: options ? fromBase64Url(options.challenge) : crypto.getRandomValues(new Uint8Array(32)),
       pubKeyCredParams: [{ type: "public-key", alg: -7 }],
       authenticatorSelection: { residentKey: "required", userVerification: "required" },
       attestation: "none",
+      extensions: { credProps: true },
       ...(replacing ? { excludeCredentials: [{ type: "public-key" as const, id: fromBase64Url(replacing) }] } : {}),
     },
   })) as PublicKeyCredential | null;
   const publicKey = (credential?.response as AuthenticatorAttestationResponse | undefined)?.getPublicKey();
   if (!credential || !publicKey) throw new PasskeyUnavailableError("passkey_not_created");
-  return { credentialId: base64Url(credential.rawId), publicKey: base64Url(publicKey) };
+  const credentialId = base64Url(credential.rawId);
+  if ("options" in ceremony) {
+    const response = credential.response as AuthenticatorAttestationResponse;
+    const finished = await ceremony.finish({
+      id: ceremony.options.id,
+      credentialId,
+      clientDataJSON: base64Url(response.clientDataJSON),
+      attestationObject: base64Url(response.attestationObject),
+      resident: credential.getClientExtensionResults().credProps?.rk === true,
+    });
+    if (finished.credentialId !== credentialId) throw new PasskeyUnavailableError("passkey_not_created");
+  }
+  return { credentialId, publicKey: base64Url(publicKey) };
 };
 
 /** The default wallet's owner signature over `hash`: the player's passkey asked once, then shaped as the account reads it. */

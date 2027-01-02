@@ -1,3 +1,4 @@
+import type { GameAccess, GameRegistration, GameRegistrationOptions } from "./game-login";
 import * as Data from "effect/Data";
 import * as Schema from "effect/Schema";
 import * as SchemaGetter from "effect/SchemaGetter";
@@ -806,6 +807,23 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch, firstTo
    * Makes the account's default wallet from a new passkey (or keeps the one it has) and writes it as the payout wallet:
    * on a fresh sign-in at once, else with an emailed code (`CODE_REQUIRED` asks for one).
    */
+  const gamePost = (path: string, body: unknown) =>
+    request("/game/" + path, { method: "POST", body: JSON.stringify(body) });
+  const gameRegistrationOptions = async (): Promise<GameRegistrationOptions> =>
+    readJson(
+      await gamePost("registration/options", {}),
+      decode(
+        Schema.Struct({ id: Schema.String, challenge: Schema.String, rpId: Schema.String, userHandle: Schema.String }),
+      ),
+    );
+  const finishGameRegistration = async (input: GameRegistration) =>
+    readJson(await gamePost("registration/finish", input), decode(Schema.Struct({ credentialId: Schema.String })));
+  const gameAccess = async (deviceKey?: string): Promise<GameAccess> =>
+    readJson(
+      await (deviceKey ? gamePost("devices/revoke", { deviceKey }) : gamePost("devices", {})),
+      decode(Schema.Struct({ enabled: Schema.Boolean, devices: Schema.Array(Schema.String) })),
+    );
+
   const createDefaultWallet = async (input: { passkey?: NewPasskey; code?: string }): Promise<DefaultWallet> =>
     (
       await readJson(
@@ -1164,6 +1182,9 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch, firstTo
     approveDeviceChange,
     readDefaultWallet,
     readWalletStanding,
+    gameRegistrationOptions,
+    finishGameRegistration,
+    gameAccess,
     createDefaultWallet,
     buildDefaultWalletCall,
     executeDefaultWalletCall,

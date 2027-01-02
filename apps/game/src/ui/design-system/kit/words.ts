@@ -2621,6 +2621,9 @@ function makeWords() {
     wrongWallet: (owner: string) => message("kit.WALLET.wrongWallet", { owner }),
     paymentFailed: message("kit.WALLET.paymentFailed"),
     tryAgain: message("kit.WALLET.tryAgain"),
+    enableGame: message("kit.WALLET.enableGame"),
+    gameScope: message("kit.WALLET.gameScope"),
+    revokeGame: (key: string) => message("kit.WALLET.revokeGame", { key }),
     chooseWallet: message("kit.WALLET.chooseWallet"),
   } as const;
   const VALUE_WORDS = {

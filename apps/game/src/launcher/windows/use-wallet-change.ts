@@ -1,5 +1,11 @@
-import { IdentityRequestError, type NewPasskey, type SignInOptions } from "@realms-world/identity";
-import { useQueryClient } from "@tanstack/react-query";
+import {
+  IdentityRequestError,
+  type DefaultWallet,
+  gameRpId,
+  type NewPasskey,
+  type SignInOptions,
+} from "@realms-world/identity";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { noteDefaultWallet, useDefaultWallet } from "@/hooks/context/default-wallet";
@@ -19,9 +25,14 @@ export type WalletChange =
 
 export type SignedInPlayer = Extract<ReturnType<typeof useIdentitySession>, { status: "signed-in" }>["session"];
 
-const makePasskey = (player: SignedInPlayer, replacing?: string): Promise<NewPasskey> => {
+const makePasskey = async (player: SignedInPlayer, wallet?: DefaultWallet): Promise<NewPasskey> => {
   const { realmsId, email } = player.user;
-  return createPasskey({ realmsId, email, name: identityUsername(player) ?? email }, replacing);
+  return createPasskey(
+    { realmsId, email, name: identityUsername(player) ?? email },
+    wallet
+      ? { replacing: wallet.credentialId, rpId: wallet.rpId }
+      : { options: await identityClient.gameRegistrationOptions(), finish: identityClient.finishGameRegistration },
+  );
 };
 
 const usePasskeyStep = (failure: "wallet" | "recover") => {
@@ -65,13 +76,30 @@ export const useWalletCreation = (
   return { busy, error, unknown: wallet === undefined, create: () => void create() };
 };
 
+export const useGameAccess = (player: SignedInPlayer, hasWallet: boolean) => {
+  const access = useQuery({
+    queryKey: ["game-access", player.user.realmsId],
+    queryFn: () => identityClient.gameAccess(),
+    enabled: hasWallet && !!gameRpId(window.location.origin),
+    retry: false,
+  });
+  const { busy, error, run } = usePasskeyStep("wallet");
+  const change = (device?: string) =>
+    void run(async () => {
+      if (device) await identityClient.gameAccess(device);
+      else await makePasskey(player);
+      await access.refetch();
+    });
+  return { access: access.data, busy, error, change };
+};
+
 export const useRecoveryPasskey = (
   player: SignedInPlayer,
-  replacing: string,
+  wallet: DefaultWallet,
   onPasskey: (passkey: NewPasskey) => void,
 ) => {
   const { busy, error, run } = usePasskeyStep("recover");
-  return { busy, error, make: () => void run(async () => onPasskey(await makePasskey(player, replacing))) };
+  return { busy, error, make: () => void run(async () => onPasskey(await makePasskey(player, wallet))) };
 };
 
 export const useSpendCode = (player: SignedInPlayer, change: WalletChange) => {

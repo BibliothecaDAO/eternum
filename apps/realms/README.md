@@ -273,3 +273,20 @@ is on neither list:
    It is safe to repeat.
 5. If it is refused again and paid the treasury, it is now in `reviews`: follow the steps above. If it is not, it never
    named the treasury, and nothing is owed.
+
+## Game sign-in
+
+Run
+`pnpm --dir apps/realms test server/worker.test.ts server/identity.test.ts server/game-login.test.ts server/routes.test.ts`
+after building the workspace packages. The suite starts the bundled Worker, signs in by email and registers a test
+passkey through the Play client. The wallet and signed assertion tests use D1 and substitute the chain operator.
+
+In Play, open the payout wallet. Creating a Realms wallet uses one passkey. For a wallet created on the Play hostname,
+enable game sign-in there, then use that passkey on the game page. The wallet lists enrolled device keys by their last
+digits. Revoking a device removes its access to all games allowed by the registry. Closing a tab only loses the local
+key. The registration, challenge and device payloads live in `packages/identity/src/game-login.ts`.
+
+Apply the D1 migrations and deploy the private Worker in `game-operator.jsonc` before updating staging identity. Use
+`GAME_OPERATOR_RPC_URL` for a private HTTPS node that accepts operator submissions and storage reads. Provision its
+`GAME_GUARDIAN_KEY`, `GAME_SUBMITTER_ADDRESS` and funded `GAME_SUBMITTER_KEY` separately. Verify the staging pins in
+`server/game-enrollment.ts` against the reviewed release. Production has no game operator.

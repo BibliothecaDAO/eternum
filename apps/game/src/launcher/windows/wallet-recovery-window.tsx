@@ -61,7 +61,7 @@ const NewPasskeyWindow = ({
   onPasskey: (passkey: NewPasskey) => void;
   onClose: () => void;
 }) => {
-  const { busy, error, make } = useRecoveryPasskey(player, wallet.credentialId, onPasskey);
+  const { busy, error, make } = useRecoveryPasskey(player, wallet, onPasskey);
   useSmallWindow(
     smallWindow({
       title: words.wallet.recoverTitle,

@@ -27,6 +27,9 @@ export class WrongNetworkError extends Error {}
  * never subtext. Where nothing can be done but wait, the wait is the action.
  */
 const NAMED_REFUSALS: Record<string, string> = {
+  get reauthenticate() {
+    return message("identity.reauthenticate");
+  },
   get INVALID_OTP() {
     return message("identity.INVALID_OTP");
   },

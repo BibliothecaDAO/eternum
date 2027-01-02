@@ -1,3 +1,5 @@
+import { gameLogin } from "./game-login";
+import { playGameAccess } from "./game-registration";
 import { handlePayoutIdentity } from "./payout-identity";
 import {
   isPartner,
@@ -149,8 +151,19 @@ export const routeIdentityRequest = async (
   // A news email's stop link: its signature is its authority, and a mail client's one-click POST carries no Origin.
   if (pathname === NEWS_EMAIL_OPT_OUT_PATH && (request.method === "GET" || request.method === "POST"))
     return handleNewsEmailOptOut(request, env);
+  if (pathname === "/api/challenge" || pathname === "/api/device") return gameLogin(request, env, pathname);
   if (requiresSameOrigin(request, pathname) && !isFromOurPage(request, env))
     return json({ error: "invalid_origin" }, 403);
+  if (
+    request.method === "POST" &&
+    [
+      "/api/game/registration/options",
+      "/api/game/registration/finish",
+      "/api/game/devices",
+      "/api/game/devices/revoke",
+    ].includes(pathname)
+  )
+    return playGameAccess(request, env, auth, pathname);
   if (isOperatorRoute(pathname) && !(await presentsOperatorToken(request, env.OPERATOR_TOKEN)))
     return json({ error: "unauthorized" }, 401);
   if (pathname === "/api/account" && request.method === "DELETE")

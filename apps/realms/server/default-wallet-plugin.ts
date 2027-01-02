@@ -1,3 +1,5 @@
+import { gameRpId } from "@realms-world/identity";
+import { FRESH_SIGN_IN_MS } from "./game-access";
 import { CONVERT_CALLS_PER_SELL, CONVERT_MAX_SELLS } from "@realms-world/chain";
 import { SIGN_IN_CODE_LENGTH } from "@realms-world/identity";
 import { Effect } from "effect";
@@ -61,8 +63,6 @@ interface DefaultWalletOptions {
   sendNotice: SendWalletNotice;
 }
 
-const FRESH_SIGN_IN_MS = 10 * 60 * 1000;
-
 const base64Url = z.string().regex(/^[A-Za-z0-9_-]+$/);
 const Passkey = z.object({ credentialId: base64Url.max(1400), publicKey: base64Url.max(200) }).strict();
 const EmailCode = z.string().length(SIGN_IN_CODE_LENGTH).regex(/^\d+$/);
@@ -115,7 +115,7 @@ interface WalletStep {
 const payerOf = (step: SponsoredKind | null): GasPayer => (step ? "sponsor" : "wallet");
 
 export const defaultWallet = (options: DefaultWalletOptions) => {
-  const { origin, hostname: rpId } = new URL(options.origin);
+  const { origin } = new URL(options.origin);
 
   const realmsIdOf = (ctx: SignedInContext) => {
     const id = ctx.context.session.user.realmsId;
@@ -145,7 +145,18 @@ export const defaultWallet = (options: DefaultWalletOptions) => {
     const existing = await readDefaultWallet(options.db, realmsId);
     if (existing) return { row: existing, record: [] };
     if (!passkey) throw new APIError("BAD_REQUEST", { message: "PASSKEY_REQUIRED" });
-    const owner = { origin, rpId, publicKeyX: publicKeyXOf(passkey.publicKey) };
+    const rpId = gameRpId(origin);
+    const pending =
+      rpId &&
+      (await options.db
+        .prepare(
+          "SELECT key_x FROM game_credentials WHERE realms_id=? AND rp=? AND credential=? AND revoked=0 AND pending_until>?",
+        )
+        .bind(realmsId, rpId, passkey.credentialId, Date.now())
+        .first<{ key_x: string }>());
+    if (!pending || !rpId || pending.key_x !== publicKeyXOf(passkey.publicKey))
+      throw new APIError("BAD_REQUEST", { message: "PASSKEY_INVALID" });
+    const owner = { origin, rpId, publicKeyX: pending.key_x };
     const replacement = await options.guardian.replacementKey();
     const { address } = defaultWalletDeployment(owner, replacement ?? (await options.guardian.publicKey()), realmsId);
     const row: DefaultWalletRow = {
@@ -159,14 +170,26 @@ export const defaultWallet = (options: DefaultWalletOptions) => {
       deploy_guardian_key: replacement,
       guardian_key: replacement,
     };
-    return { row, record: [recordWallet(row)] };
+    return {
+      row,
+      record: [
+        recordWallet(row),
+        options.db
+          .prepare(
+            `UPDATE game_credentials SET pending_until=NULL
+      WHERE realms_id=?1 AND rp=?2 AND credential=?3 AND revoked=0 AND EXISTS
+      (SELECT 1 FROM default_wallets WHERE realms_id=?1 AND credential_id=?3)`,
+          )
+          .bind(realmsId, rpId, row.credential_id),
+      ],
+    };
   };
   /** The wallet's row, kept only once the account's payout wallet is this address, in the same transaction. */
   const recordWallet = (row: DefaultWalletRow) =>
     options.db
       .prepare(
         `INSERT INTO default_wallets (realms_id, address, deploy_key_x, credential_id, public_key_x, origin, rp_id, created_at, deploy_guardian_key, guardian_key)
-         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10 WHERE EXISTS (SELECT 1 FROM "user" WHERE "realmsId" = ?1 AND address = ?2)`,
+         SELECT ?1, ?2, ?3, (SELECT credential FROM game_credentials WHERE realms_id=?1 AND credential=?4 AND rp=?7 AND revoked=0 AND pending_until>?8), ?5, ?6, ?7, ?8, ?9, ?10 WHERE EXISTS (SELECT 1 FROM "user" WHERE "realmsId" = ?1 AND address = ?2)`,
       )
       .bind(
         row.realms_id,

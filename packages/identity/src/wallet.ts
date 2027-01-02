@@ -164,7 +164,11 @@ export const defaultWalletDeployment = (
 export const passkeyPublicKeyX = (spki: Uint8Array): string => {
   const header = [...spki.subarray(0, 26)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
   if (spki.length !== 91 || header !== P256_SPKI_HEADER) throw new PasskeyAssertionError("passkey_not_p256");
-  const point = p256.ProjectivePoint.fromHex(spki.subarray(26));
+  return passkeyPointX(spki.subarray(26));
+};
+
+export const passkeyPointX = (raw: Uint8Array): string => {
+  const point = p256.ProjectivePoint.fromHex(raw);
   point.assertValidity();
   return toHex(point.toAffine().x);
 };

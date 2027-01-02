@@ -108,7 +108,8 @@
     },
     "apps/realms": {
       "entry": [
-        "server/worker.ts!"
+        "server/worker.ts!",
+        "server/game-operator.ts!"
       ],
       "ignoreDependencies": [
         "cloudflare"

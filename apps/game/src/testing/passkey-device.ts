@@ -33,7 +33,15 @@ export const giveTestPageAPasskeyDevice = () => {
     const id = new TextEncoder().encode(`passkey-${(made += 1)}`);
     hold(base64Url(id));
     const { spki } = keys.get(base64Url(id))!;
-    return { rawId: bufferOf(id), response: { getPublicKey: () => bufferOf(spki) } };
+    return {
+      rawId: bufferOf(id),
+      getClientExtensionResults: () => ({ credProps: { rk: true } }),
+      response: {
+        getPublicKey: () => bufferOf(spki),
+        clientDataJSON: bufferOf(bytesOf(publicKey.challenge)),
+        attestationObject: bufferOf(spki),
+      },
+    };
   });
   const get = vi.fn(async ({ publicKey }: { publicKey: PublicKeyCredentialRequestOptions }) => {
     const key = keys.get(base64Url(bytesOf(publicKey.allowCredentials![0]!.id)));

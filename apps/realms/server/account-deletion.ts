@@ -1,3 +1,4 @@
+import { revokeGameAccess } from "./game-access";
 import { SIGN_IN_CODE_LENGTH } from "@realms-world/identity";
 import type { User } from "better-auth";
 import { APIError } from "better-auth/api";
@@ -98,6 +99,8 @@ const spendCode = async (auth: IdentityAuth, db: D1Database, user: User, otp: st
 };
 
 export const DELETED_BY_REALMS_ID = [
+  ["game_credentials", "realms_id"],
+  ["game_registrations", "realms_id"],
   ["notification_preferences", "owner"],
   ["notification_push_subscriptions", "owner"],
   ["realms_accounts", "realmsId"],
@@ -130,6 +133,7 @@ export const DELETED_BY_REALMS_ID = [
  * recorded with its chat still to close.
  */
 export const accountDeletion = (db: D1Database, user: User, realmsId: string, now: number): D1PreparedStatement[] => [
+  ...revokeGameAccess(db, realmsId),
   ...DELETED_BY_REALMS_ID.map(([table, column]) =>
     db.prepare(`DELETE FROM "${table}" WHERE "${column}" = ?`).bind(realmsId),
   ),

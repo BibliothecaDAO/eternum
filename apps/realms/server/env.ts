@@ -54,6 +54,7 @@ export interface IdentityEnv extends Schema.Schema.Type<typeof IdentityVars> {
   DB: D1Database;
   /** The guardian Worker, reached by service binding only. */
   GUARDIAN: Guardian;
+  GAME_OPERATOR?: import("./game-enrollment").GameOperator;
   /** The launch Worker, reached by service binding only. */
   LAUNCH: { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> };
   VALUE_RELAY: import("./fragment-credit").ValueOperatorPort;
@@ -87,6 +88,7 @@ export const decodeIdentityEnv = (raw: Record<string, unknown>): IdentityEnv => 
     ...vars,
     DB: raw.DB as D1Database,
     GUARDIAN: raw.GUARDIAN as Guardian,
+    ...(raw.GAME_OPERATOR ? { GAME_OPERATOR: raw.GAME_OPERATOR as import("./game-enrollment").GameOperator } : {}),
     LAUNCH: raw.LAUNCH as IdentityEnv["LAUNCH"],
     VALUE_RELAY: raw.VALUE_RELAY as IdentityEnv["VALUE_RELAY"],
     PUBLIC_RATE_LIMIT: raw.PUBLIC_RATE_LIMIT as RateLimit,
