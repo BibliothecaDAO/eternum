@@ -1,4 +1,4 @@
-use crate::days::{DAYS_PER_BAG, IFrontierDayDispatcher, IFrontierDayDispatcherTrait, UNITS_PER_BAG};
+use crate::days::{DAYS_PER_BAG, UNITS_PER_BAG};
 use crate::game::{IGameDispatcher, IGameDispatcherTrait};
 use super::play_fixture::{create_game, fixture_params};
 use snforge_std::fs::{FileTrait, read_txt};
@@ -117,6 +117,11 @@ fn an_early_finish_clips_the_day_without_changing_its_identity() {
     assert_eq!(day_of(ended, UNIT, second.start), Day { index: 1, start: second.start, end: finish });
     assert_eq!(crate::days::day_at_index(ended, UNIT, 1), Day { index: 1, start: second.start, end: finish });
     assert_eq!(day_of(ended, UNIT, second.start - 1), day_of(planned, UNIT, second.start - 1));
+}
+
+#[starknet::interface]
+trait IFrontierDay<T> {
+    fn current_day(self: @T, game_id: u32) -> Option<Day>;
 }
 
 #[test]

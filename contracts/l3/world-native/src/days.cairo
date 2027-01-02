@@ -5,8 +5,8 @@ pub use crate::day_schedule::{
 use crate::game::GameRegistry;
 
 #[starknet::interface]
-pub trait IFrontierDay<T> {
-    fn current_day(self: @T, game_id: u32) -> Option<Day>;
+pub trait ICalendar<T> {
+    fn day_at(self: @T, game: GameRegistry, timestamp: u64) -> Day;
 }
 
 /// The day `timestamp` falls in, using only the game's calendar fields.

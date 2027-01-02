@@ -21,6 +21,12 @@ pub mod PrizesLogic {
     impl DeepTicks = RaceState::DeepTicksImpl<ContractState>;
     #[abi(embed_v0)]
     impl DeepCaptures = RaceState::DeepCapturesImpl<ContractState>;
+    #[abi(embed_v0)]
+    impl Calendar of crate::days::ICalendar<ContractState> {
+        fn day_at(self: @ContractState, game: crate::game::GameRegistry, timestamp: u64) -> crate::days::Day {
+            crate::days::day_of(game, crate::clock::day_unit_seconds(game), timestamp)
+        }
+    }
     #[storage]
     #[allow(starknet::colliding_storage_paths)]
     struct Storage {

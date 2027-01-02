@@ -56,7 +56,7 @@ pub trait IGamesSlots<T> {
 
 #[starknet::contract]
 pub mod Games {
-    use starknet::storage::{StorageMapReadAccess, StoragePathEntry, StoragePointerReadAccess};
+    use starknet::storage::{StorageMapReadAccess, StoragePointerReadAccess};
     use starknet::{ClassHash, ContractAddress};
     use crate::games_entry::GamesEntry;
     use crate::logic::release::{
@@ -373,19 +373,17 @@ pub mod Games {
         crate::logic::game::game(game_id)
     }
 
-    #[abi(embed_v0)]
-    impl FrontierDay of crate::days::IFrontierDay<ContractState> {
-        fn current_day(self: @ContractState, game_id: u32) -> Option<crate::days::Day> {
-            if crate::state::read().games.games.entry(game_id).family.read() != crate::game::FRONTIER {
-                return None;
-            }
-            crate::days::IFrontierDayDispatcherTrait::current_day(
-                crate::days::IFrontierDayLibraryDispatcher {
-                    class_hash: crate::logic::release::class_of(game_id, crate::slots::REGISTRY),
-                },
-                game_id,
-            )
+    #[external(v0)]
+    fn current_day(self: @ContractState, game_id: u32) -> Option<crate::days::Day> {
+        let game = crate::state::read().games.games.read(game_id);
+        let now = starknet::get_block_timestamp();
+        if game.family != crate::game::FRONTIER || now < game.start_main_at || now >= game.end_at {
+            return None;
         }
+        let calendar = crate::days::ICalendarLibraryDispatcher {
+            class_hash: crate::logic::release::class_of(game_id, crate::slots::PRIZES),
+        };
+        Some(crate::days::ICalendarDispatcherTrait::day_at(calendar, game, now))
     }
 
     /// A realm's home ring for the day at `timestamp`, from the game's own map rule: the one read Herald makes to show
