@@ -55,14 +55,8 @@ impl ReleaseDefinitions {
     }
 }
 
-pub fn changes_rules(event: &Decoded, registry: &Registry) -> Result<bool, String> {
-    let Some(model) = event.model() else { return Ok(false) };
-    let name = registry.models[model].name.as_str();
-    let is_set = matches!(event, Decoded::Set { .. });
-    if name == "GameOverrides" && !is_set {
-        return Err("GameOverrides must be an immutable launch fact".into());
-    }
-    Ok(is_set && (name == "GameOverrides" || name == "GameRelease"))
+pub fn changes_rules(model: &str) -> bool {
+    matches!(model,"GameOverrides" | "GameRelease")
 }
 
 pub fn restore_release_rules(

@@ -30,6 +30,7 @@ pub struct Frontier {
     document: String,
     rpc: Rpc,
     staged: Mutex<Option<Staged>>,
+    prepared: Mutex<Option<(u64, Fold)>>,
     handed: Mutex<Option<Handed>>,
     waiting: Mutex<Waiting>,
 }
@@ -46,6 +47,7 @@ struct Staged {
 struct Waiting {
     blocks: Vec<(u64, Vec<Told>)>,
     outcomes: Vec<Outcome>,
+    head: Option<(u64, i64)>,
 }
 
 impl Waiting {
@@ -102,6 +104,7 @@ impl Frontier {
             document,
             rpc,
             staged: Mutex::default(),
+            prepared: Mutex::default(),
             handed: Mutex::default(),
             waiting: Mutex::default(),
         }
@@ -166,7 +169,20 @@ impl Frontier {
         let Some((height, view)) = stream.confirmed() else {
             return Ok(());
         };
-        let mut fold = Fold::index(&self.shared.registry, &self.shared.definitions, &view)?;
+        let shared = &self.shared;
+        let mut fold = match self.prepared.lock().take() {
+            Some((from, mut prepared))
+                if prepared.stops().iter().eq(view.stopped_games().iter()) =>
+            {
+                if let Some(changes) = stream.changes_since(from) {
+                    prepared.catch_up(&shared.registry, &shared.definitions, &view, changes)?;
+                    prepared
+                } else {
+                    Fold::index(&shared.registry, &shared.definitions, &view)?
+                }
+            }
+            _ => Fold::index(&shared.registry, &shared.definitions, &view)?,
+        };
         review_freeze::archive_finalized(&self.shared, &mut fold, height)?;
         let mut world = self.shared.head().world.clone();
         let (block, shown) = stream.snapshot();
@@ -175,8 +191,14 @@ impl Frontier {
         world.overlay = Overlay::new(&world.fold);
         world.overlay.block = Some(height + 1);
         if block.is_some_and(|b| b > height) {
-            world.overlay.fold =
-                Fold::index(&self.shared.registry, &self.shared.definitions, &shown)?;
+            let changes = stream
+                .overlay_transactions()
+                .iter()
+                .flat_map(|tx| tx.changes.iter());
+            world
+                .overlay
+                .fold
+                .catch_up(&shared.registry, &shared.definitions, &shown, changes)?;
         }
         world.overlay.transactions = stream.overlay_transactions().to_vec();
         let handed = self.handed.lock().take();
@@ -233,6 +255,10 @@ impl Frontier {
                     return;
                 }
                 waiting.flush(shared, &mut hub);
+                waiting.head = staged
+                    .world
+                    .confirmed_timestamp
+                    .map(|timestamp| (batch.block, timestamp));
             } else {
                 shared.broadcast(
                     &mut hub,
@@ -245,7 +271,7 @@ impl Frontier {
                 shared.publish_outcomes(&mut hub, staged.outcomes);
             }
             self.publish_plays(&mut hub, batch, staged.received);
-            if batch.confirmed || staged.world.clock > previous_clock {
+            if !batch.confirmed && staged.world.clock > previous_clock {
                 shared.publish_heads(
                     &mut hub,
                     batch.block,
@@ -372,10 +398,34 @@ impl Projection for Frontier {
             .with_state(self.shared.clone())
     }
 
+    fn caught_up(&self, slug: &str, _: &Stream) {
+        if slug == SLUG {
+            let mut hub = self.shared.hub.lock();
+            if let Some((block, timestamp)) = self.waiting.lock().head.take() {
+                self.shared.publish_heads(&mut hub, block, timestamp, false);
+            }
+        }
+    }
+
+    fn handover_prepare(&self, slug: &str, stream: &Stream) {
+        if slug != SLUG {
+            return;
+        }
+        if let Some((height, view)) = stream.confirmed() {
+            let fold = Fold::index(&self.shared.registry, &self.shared.definitions, &view)
+                .expect("valid Frontier checkpoint");
+            self.prepared.lock().replace((height, fold));
+        }
+    }
+
     fn handover_begin(&self) {
         let mut hub = self.shared.hub.lock();
         self.shared.duty.send_replace(Duty::HandingOver);
-        self.waiting.lock().flush(&self.shared, &mut hub);
+        let mut waiting = self.waiting.lock();
+        waiting.flush(&self.shared, &mut hub);
+        if let Some((block, timestamp)) = waiting.head.take() {
+            self.shared.publish_heads(&mut hub, block, timestamp, false);
+        }
     }
 
     fn handover_abort(&self) {

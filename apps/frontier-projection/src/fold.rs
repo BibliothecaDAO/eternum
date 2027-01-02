@@ -177,25 +177,44 @@ impl Fold {
     }
 
     pub fn update(&mut self, batch: &Batch, definitions: &ReleaseDefinitions) -> Result<Vec<Change>, String> {
-        self.stopped = batch.stopped_games().clone().into_iter().collect();
-        let mut rules_changed = BTreeSet::new();
+        let mut keys = BTreeSet::new();
         for event in batch.transactions.iter().flat_map(|tx| &tx.events) {
             let decoded = event.decoded.as_ref();
             let (model, entity) = match decoded {
                 Decoded::Set { model, entity, .. } | Decoded::Member { model, entity, .. } | Decoded::Delete { model, entity, .. } => (*model,entity),
                 _ => continue,
             };
-            let game = decoded.game(&batch.registry).unwrap_or(0);
+            if batch.registry.models[model].name == "GameOverrides" && !matches!(decoded,Decoded::Set {..}) {
+                return Err("GameOverrides must be an immutable launch fact".into());
+            }
+            keys.insert((model, decoded.game(&batch.registry).unwrap_or(0), entity.as_str()));
+        }
+        self.update_keys(&batch.registry, definitions, &batch.view, keys)
+    }
+
+    pub fn catch_up<'a>(&mut self, registry: &Registry, definitions: &ReleaseDefinitions, view: &herald::fold::Fold, changes: impl Iterator<Item=&'a Change>) -> Result<(),String> {
+        let keys = changes.filter_map(|change| {
+            let model = registry.model(&change.model)?;
+            Some((model, change.game.unwrap_or(0), change.entity.as_ref()))
+        }).collect();
+        self.update_keys(registry, definitions, view, keys)?;
+        Ok(())
+    }
+
+    fn update_keys(&mut self, registry: &Registry, definitions: &ReleaseDefinitions, view: &herald::fold::Fold, keys: BTreeSet<(usize,u32,&str)>) -> Result<Vec<Change>, String> {
+        self.stopped = view.stopped_games().clone().into_iter().collect();
+        let mut rules_changed = BTreeSet::new();
+        for (model,game,entity) in keys {
             if self.is_evicted(model,game) { continue; }
-            if changes_rules(decoded, &batch.registry)? { rules_changed.insert(game); }
-            match batch.view.current(model,game,entity) {
+            if changes_rules(&registry.models[model].name) { rules_changed.insert(game); }
+            match view.current(model,game,entity) {
                 Some(row) => self.put(model,row.clone())?,
                 None => self.take(model,game,entity)?,
             }
         }
         let mut changes = Vec::new();
         for game in rules_changed {
-            crate::rules::apply_release_rules(&batch.registry, definitions, self, crate::felt::Felt::from_u64(game.into()), &mut changes)?;
+            crate::rules::apply_release_rules(registry, definitions, self, crate::felt::Felt::from_u64(game.into()), &mut changes)?;
         }
         Ok(changes)
     }
