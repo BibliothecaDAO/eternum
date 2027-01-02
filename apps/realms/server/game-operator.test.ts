@@ -14,10 +14,15 @@ vi.mock("cloudflare:workers", () => ({
   },
 }));
 
-vi.mock("../../../packages/identity/src/game-release", async (importOriginal) => {
-  const { operatorRelease } = await importOriginal<typeof import("../../../packages/identity/src/game-release")>();
-  const { ec } = await import("starknet");
-  return { operatorRelease: { ...operatorRelease, guardian: ec.starkCurve.getStarkKey("0x1") } };
+vi.mock("starknet", async (importOriginal) => {
+  const sdk = await importOriginal<typeof import("starknet")>();
+  return {
+    ...sdk,
+    ec: {
+      ...sdk.ec,
+      starkCurve: { ...sdk.ec.starkCurve, getStarkKey: () => operatorRelease.guardian },
+    },
+  };
 });
 
 it.each(["test-token", ""])(
