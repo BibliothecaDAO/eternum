@@ -57,7 +57,13 @@ export async function playGameAccess(request: Request, env: IdentityEnv, auth: I
     )
       .bind(owner, device.data.deviceKey)
       .first<{ id: string }>();
-    if (job) await reconcileDevice(env, job.id).catch(() => null);
+    if (job) {
+      try {
+        await reconcileDevice(env, job.id);
+      } catch {
+        return json({ error: "unavailable" }, 503);
+      }
+    }
     return listDevices(env.DB, owner);
   }
   const parsed = registration.safeParse(body);
@@ -97,10 +103,10 @@ async function issueOptions(env: IdentityEnv, owner: string, rpId: string) {
 
 async function finishRegistration(env: IdentityEnv, owner: string, rpId: string, input: GameRegistration) {
   const row = await env.DB.prepare(
-    "SELECT challenge,handle,wallet FROM game_registrations WHERE id=? AND realms_id=? AND origin=? AND rp=? AND expires>?",
+    "SELECT challenge FROM game_registrations WHERE id=? AND realms_id=? AND origin=? AND rp=? AND expires>?",
   )
     .bind(input.id, owner, env.BASE_URL, rpId, Date.now())
-    .first<{ challenge: string; handle: string; wallet: string | null }>();
+    .first<{ challenge: string }>();
   if (!row) return json({ error: "expired" }, 410);
   const key = await verifiedKey(input, row.challenge, env.BASE_URL, rpId).catch(() => null);
   if (!key) return json({ error: "denied" }, 403);

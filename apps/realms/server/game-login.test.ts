@@ -55,7 +55,8 @@ async function setup() {
     return "0x100";
   });
   const operator = {
-    inspect: async (_: string, device: string) => (deployed ? { active: devices.has(device), counter } : null),
+    inspect: async (_: string, device: string) =>
+      deployed ? { active: devices.has(device), counter, count: devices.size } : null,
     deploy: async () => {
       deployed = true;
     },

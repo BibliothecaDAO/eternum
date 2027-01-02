@@ -21,6 +21,7 @@ export const gameRelease = (env: IdentityEnv) => {
 
 interface DeviceState {
   active: boolean;
+  count: number;
   counter: number;
 }
 export interface GameOperator {
@@ -41,7 +42,7 @@ interface Job {
 export class DeviceLimit extends Error {}
 export class RevokedDevice extends Error {}
 
-export async function reconcileDevice(env: IdentityEnv, id: string): Promise<GameLogin> {
+export async function reconcileDevice(env: IdentityEnv, id: string): Promise<GameLogin | null> {
   const db = env.DB;
   const token = crypto.randomUUID();
   const lock = await db
@@ -69,8 +70,7 @@ export async function reconcileDevice(env: IdentityEnv, id: string): Promise<Gam
     const realmsId = job.realms_id;
     const login = { realmsId, chainId, target, account: realmsAccountAddress(realmsId, accountClass, registryAddress) };
     await applyDevice(db, env.GAME_OPERATOR, job, token, login);
-    if (job.state === "removing") throw new RevokedDevice();
-    return login;
+    return job.state === "removing" ? null : login;
   } finally {
     await db.prepare("DELETE FROM game_locks WHERE token=?").bind(token).run();
   }
@@ -117,15 +117,9 @@ async function applyDevice(db: D1Database, operator: GameOperator, job: Job, tok
   }
   if (!removing && current.active) return save("active", null, null);
   if (removing && !current.active && current.counter >= (job.approval ?? 0)) return save("revoked", null, null);
-  if (!removing) {
-    const count = await db
-      .prepare("SELECT count(*) AS n FROM game_devices WHERE realms_id=? AND state='active'")
-      .bind(realmsId)
-      .first<number>("n");
-    if (count !== null && count >= 8) {
-      await save("full", null, null);
-      throw new DeviceLimit();
-    }
+  if (!removing && current.count >= 8) {
+    await save("full", null, null);
+    throw new DeviceLimit();
   }
   const counter = current.counter + 1;
   await save(job.state, null, counter);

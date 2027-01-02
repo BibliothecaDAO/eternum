@@ -286,6 +286,7 @@ enable game sign-in there, then use that passkey on the game page. The wallet li
 digits. Revoking a device removes its access to all games allowed by the registry. Closing a tab only loses the local
 key. The registration, challenge and device payloads live in `packages/identity/src/game-login.ts`.
 
-Apply the D1 migrations and deploy the private Worker in `game-operator.jsonc` before updating staging identity.
-Provision its `GAME_GUARDIAN_KEY`, `GAME_SUBMITTER_ADDRESS` and funded `GAME_SUBMITTER_KEY` separately. Verify the
-staging pins in `server/game-enrollment.ts` against the reviewed release. Production has no game operator.
+Apply the D1 migrations and deploy the private Worker in `game-operator.jsonc` before updating staging identity. Use
+`GAME_OPERATOR_RPC_URL` for a private HTTPS node that accepts operator submissions and storage reads. Provision its
+`GAME_GUARDIAN_KEY`, `GAME_SUBMITTER_ADDRESS` and funded `GAME_SUBMITTER_KEY` separately. Verify the staging pins in
+`server/game-enrollment.ts` against the reviewed release. Production has no game operator.

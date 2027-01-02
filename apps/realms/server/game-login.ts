@@ -143,7 +143,8 @@ async function authenticate(env: IdentityEnv, release: Release, input: GameDevic
   if (!result?.verified) return denied();
   const id = await claimDevice(db, input, credential, result.authenticationInfo.newCounter);
   if (!id) return consumed();
-  return json(await reconcileDevice(env, id));
+  const login = await reconcileDevice(env, id);
+  return login ? json(login) : denied();
 }
 
 async function claimDevice(db: D1Database, input: GameDeviceRequest, credential: Credential, counter: number) {

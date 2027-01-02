@@ -1,18 +1,20 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
 import { deviceChangeHash, realmsAccountAddress, type DeviceChange } from "@realms-world/identity/account";
-import { Account, ec, num, RpcError, RpcProvider } from "starknet";
+import { Account, ec, hash, num, RpcError, RpcProvider } from "starknet";
 import { operatorRelease as release, type GameOperator } from "./game-enrollment";
 
 interface Secrets {
+  GAME_OPERATOR_RPC_URL: string;
   GAME_GUARDIAN_KEY: string;
   GAME_SUBMITTER_KEY: string;
   GAME_SUBMITTER_ADDRESS: string;
 }
 
 const player = (owner: string) => realmsAccountAddress(owner, release.accountClass, release.registryAddress);
-const provider = () =>
-  new RpcProvider({
-    nodeUrl: release.rpc,
+const provider = (nodeUrl: string) => {
+  if (new URL(nodeUrl).protocol !== "https:") throw new Error("game_rpc_invalid");
+  return new RpcProvider({
+    nodeUrl,
     blockIdentifier: "latest",
     baseFetch: async (url: RequestInfo | URL, init?: RequestInit) => {
       const response = await fetch(url, { ...init, redirect: "manual" });
@@ -20,6 +22,7 @@ const provider = () =>
       return response;
     },
   });
+};
 
 export default class RegistryOperator extends WorkerEntrypoint<Secrets> implements GameOperator {
   override fetch() {
@@ -27,7 +30,7 @@ export default class RegistryOperator extends WorkerEntrypoint<Secrets> implemen
   }
 
   async #submitter() {
-    const node = provider();
+    const node = provider(this.env.GAME_OPERATOR_RPC_URL);
     const registry = (entrypoint: string, calldata: string[] = []) =>
       node.callContract({ contractAddress: release.registryAddress, entrypoint, calldata }, "latest");
     const [chain, auth, allowed] = await Promise.all([
@@ -66,7 +69,10 @@ export default class RegistryOperator extends WorkerEntrypoint<Secrets> implemen
     if ((await read("realms_id")) !== BigInt(owner)) throw new Error("wrong_owner");
     const counter = Number(await read("device_change_counter"));
     if (!Number.isSafeInteger(counter + 1)) throw new Error("counter_invalid");
-    return { counter, active: (await read("is_device", [device])) === 1n };
+    const count = Number(
+      BigInt(await node.getStorageAt(contractAddress, hash.getSelectorFromName("device_count"), "latest")),
+    );
+    return { counter, count, active: (await read("is_device", [device])) === 1n };
   }
 
   async deploy(owner: string) {
@@ -92,7 +98,11 @@ export default class RegistryOperator extends WorkerEntrypoint<Secrets> implemen
   }
 
   async settled(hash: string) {
-    const receipt = await provider().waitForTransaction(hash, { retries: 5, retryInterval: 1000, errorStates: [] });
+    const receipt = await provider(this.env.GAME_OPERATOR_RPC_URL).waitForTransaction(hash, {
+      retries: 5,
+      retryInterval: 1000,
+      errorStates: [],
+    });
     return (
       "finality_status" in receipt &&
       (receipt.finality_status === "ACCEPTED_ON_L2" || receipt.finality_status === "ACCEPTED_ON_L1")
