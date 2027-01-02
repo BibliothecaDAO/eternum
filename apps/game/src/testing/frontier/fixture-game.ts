@@ -155,16 +155,25 @@ export const installLabGame = (
       key: `0x6${category}`,
       value: { ...rule, category, game_id: 1 },
     })),
-    ...[1, 2, 3].map((level) => ({
+    ...release.definition.structures.upgrades.map(({ costs }, index) => ({
       model: "UpgradeRecipe",
-      key: `0xc${level}`,
+      key: `0xc${index + 1}`,
       value: {
         game_id: 1,
-        level,
-        costs: [
-          { resource_type: ResourcesIds.Labor, amount: String(BigInt(level * 3_000) * RESOURCE_PRECISION_BIGINT) },
-          { resource_type: ResourcesIds.Wheat, amount: String(BigInt(level * 2_000) * RESOURCE_PRECISION_BIGINT) },
-        ],
+        level: index + 1,
+        costs:
+          mode === "frontier"
+            ? costs
+            : [
+                {
+                  resource_type: ResourcesIds.Labor,
+                  amount: String(BigInt((index + 1) * 3_000) * RESOURCE_PRECISION_BIGINT),
+                },
+                {
+                  resource_type: ResourcesIds.Wheat,
+                  amount: String(BigInt((index + 1) * 2_000) * RESOURCE_PRECISION_BIGINT),
+                },
+              ],
       },
     })),
   ] as never);

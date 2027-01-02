@@ -1,12 +1,29 @@
 import { expect, it } from "vitest";
 import { troopTransferOutcome } from "@bibliothecadao/eternum";
 import { encodeNativeCommand } from "@bibliothecadao/provider";
-import { RESOURCE_PRECISION_BIGINT, TROOP_TIERS, TROOP_TYPES, TroopTier, TroopType } from "@bibliothecadao/types";
+import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
+import {
+  RealmLevels,
+  RESOURCE_PRECISION_BIGINT,
+  TROOP_TIERS,
+  TROOP_TYPES,
+  TroopTier,
+  TroopType,
+} from "@bibliothecadao/types";
 import { nativeBindings } from "@/runtime/world/native-bindings";
 import { chainOf, keyedAsHeldOnChain, type LabCommand } from "@/testing/frontier/facts";
 import { readArmyTransferLoadout } from "@/ui/features/frontier/troop-transfer-review";
 import { firstWinScenario } from "./first-win-scenario";
 import { armySpent } from "./spire-scenario";
+
+it("prices City from the release recipe in the opening lesson", () => {
+  const { store } = firstWinScenario(1);
+  const level = RealmLevels.City;
+  const { costs } = store.require("UpgradeRecipe", { game_id: 1, level });
+  expect(costs.map(({ resource_type, amount }) => ({ resource_type, amount: String(amount) }))).toEqual(
+    release.definition.structures.upgrades[level - 1]!.costs,
+  );
+});
 
 it.each([500, 1000])("merges %i Knights from an exhausted tutorial army into its neighbour", (sent) => {
   const game = firstWinScenario(1);
