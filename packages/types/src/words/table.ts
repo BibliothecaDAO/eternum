@@ -1,6 +1,7 @@
 import { nativeQuestConstants as quest } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import type { DeepSiteFamily } from "../constants/deep-sites";
+import type { ArmyRelicKind } from "../constants/army-relics";
 import type { QuestId } from "../constants/quests";
 import { RealmLevels } from "../constants/realmLevels";
 import { ResourcesIds } from "../constants/resource-ids";
@@ -226,10 +227,9 @@ function makeSharedWords() {
   const ARMY_RELIC_KIND_NAMES = {
     Blade: message("table.ARMY_RELIC_KIND_NAMES.Blade"),
     Ward: message("table.ARMY_RELIC_KIND_NAMES.Ward"),
-    Plunder: message("table.ARMY_RELIC_KIND_NAMES.Plunder"),
     StaminaRegen: message("table.ARMY_RELIC_KIND_NAMES.StaminaRegen"),
     Antidote: message("table.ARMY_RELIC_KIND_NAMES.Antidote"),
-  } as const;
+  } as const satisfies Record<ArmyRelicKind, string>;
   const AGES = {
     blitz: { game: message("table.AGES.blitz.game"), age: message("table.AGES.blitz.age") },
     frontier: { game: message("table.AGES.frontier.game"), age: message("table.AGES.frontier.age") },

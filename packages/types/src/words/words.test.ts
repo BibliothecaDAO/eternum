@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { ARMY_RELIC_KINDS } from "../constants/army-relics";
 import { ResourcesIds } from "../constants/resource-ids";
 import { dailyQuests } from "../constants/quests";
 import { resources } from "../constants/resources";
@@ -730,6 +731,9 @@ describe("12-locale cross-category collision guard", () => {
     const orders = Object.entries(catalog)
       .filter(([key]) => /^orders\.orders\.([1-9]|1[0-6])\.orderName$/.test(key))
       .map(([, value]) => normalize(value));
+    expect(elixirs.toSorted()).toEqual(
+      ARMY_RELIC_KINDS.map((kind) => normalize(catalog[`table.ARMY_RELIC_KIND_NAMES.${kind}`])).toSorted(),
+    );
     for (const elixir of elixirs) expect(orders).not.toContain(elixir);
 
     const achievements = Object.entries(catalog)

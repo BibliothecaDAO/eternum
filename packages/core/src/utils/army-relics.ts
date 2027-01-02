@@ -1,9 +1,4 @@
-import {
-  sharedWords,
-  RESOURCE_PRECISION_BIGINT,
-  type ArmyRelicKind,
-  type ServedRelicKind,
-} from "@bibliothecadao/types";
+import { sharedWords, RESOURCE_PRECISION_BIGINT, type ArmyRelicKind } from "@bibliothecadao/types";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import type { NativeFactStore } from "../client/native-fact-store";
@@ -19,7 +14,7 @@ type PercentRelicKind = Exclude<ArmyRelicKind, "Antidote">;
 
 export function armyRelicKindName(kind: string): string | undefined {
   return Object.hasOwn(sharedWords.armyRelicKindNames, kind)
-    ? sharedWords.armyRelicKindNames[kind as ServedRelicKind]
+    ? sharedWords.armyRelicKindNames[kind as ArmyRelicKind]
     : undefined;
 }
 
