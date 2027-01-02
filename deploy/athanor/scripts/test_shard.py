@@ -132,7 +132,7 @@ class ShardTest(unittest.TestCase):
     def test_herald_is_the_rust_binary_on_the_public_port(self):
         services = deployed_compose()["services"]
         herald, port = services["herald"], services["herald-port"]
-        self.assertIn("exec /app/herald-rs", herald["entrypoint"][-2])
+        self.assertIn("exec /app/herald", herald["entrypoint"][-2])
         self.assertEqual([(port["host_ip"], port["published"]) for port in port["ports"]], [("127.0.0.1", "8081")])
         self.assertEqual([herald.get(key) for key in ("profiles", "mem_limit", "cpus")], [None] * 3)
         self.assertEqual(herald["network_mode"], "service:herald-port")
@@ -563,6 +563,18 @@ class PackageStartTest(unittest.TestCase):
         self.assertEqual(self.published("POSTGRES_CONFIG", "postgres-password").read_text(), "restored-password")
         herald = shard.read_private_environment(self.published("HERALD_CONFIG", "herald.env"))
         self.assertIn(":restored-password@", herald["DATABASE_URL"])
+
+    def test_publishing_frontier_keeps_other_games_on_the_same_listener(self):
+        self.start()
+        self.assertEqual(shard.read_private_environment(self.published("HERALD_CONFIG", "herald.env"))["ATHANOR_RELEASE_FILE"],
+                         "/config/athanor-release.json")
+        games = {"_platform": {"registry": "0x1"}, "zkube": {"address": "0x2"}}
+        shard.write_json(self.data / "athanor-release.json", games)
+        shard.write_json(self.data / "native-world.json", {"shard": {"chainId": "0x3"}, "world": {"address": "0x4"}})
+        self.package.publish_world()
+        self.package.publish_world()
+        games["frontier"] = {"slug": "frontier", "status": "deployed", "target": "games", "chainId": "0x3", "address": "0x4"}
+        self.assertEqual(json.loads(self.published("PUBLIC", "athanor-release.json").read_text()), games)
 
     def test_operational_settings_change_on_restart_and_identity_never_does(self):
         self.start()

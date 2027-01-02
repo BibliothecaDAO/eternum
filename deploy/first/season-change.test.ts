@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import * as loadProof from "../../apps/herald-rs/check/load-proof";
+import * as loadProof from "../../apps/frontier-projection/check/load-proof";
 import type { CarryPart } from "../../apps/realms/scripts/season-one-carry";
 import { changeArguments } from "./season-change/main";
 import { boardMarks, clientCarries } from "./season-change/live-client";

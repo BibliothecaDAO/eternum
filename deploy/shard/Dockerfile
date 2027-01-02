@@ -51,20 +51,20 @@ RUN version=$(awk '$1=="scarb" {print $2}' /app/contracts/l3/world-native/.tool-
     mkdir -p /release && bun contracts/l3/world-native/scripts/generate-schema.mjs --check && \
     bun deploy/release/facts.ts > /release/release-facts.json
 
-FROM rust:1.89-bookworm@sha256:948f9b08a66e7fe01b03a98ef1c7568292e07ec2e4fe90d88c07bb14563c84ff AS herald-rs-build
+FROM rust:1.89-bookworm@sha256:948f9b08a66e7fe01b03a98ef1c7568292e07ec2e4fe90d88c07bb14563c84ff AS herald-build
 COPY --from=oven/bun@sha256:e0ee68d16ccb9927bf02aa7dd8fd4bf3369ee6d46da04faa72b05ce8bfd135f6 /usr/local/bin/bun /usr/local/bin/bun
 COPY --from=build /app /app
-WORKDIR /app/apps/herald-rs
+WORKDIR /app/apps/frontier-projection
 RUN SOURCE_DATE_EPOCH=0 taskset -c 8-11 cargo build --release --locked
 
 FROM oven/bun@sha256:e0ee68d16ccb9927bf02aa7dd8fd4bf3369ee6d46da04faa72b05ce8bfd135f6 AS herald
 WORKDIR /app
-COPY --from=herald-rs-build /app/apps/herald-rs/target/release/herald-rs /app/herald-rs
+COPY --from=herald-build /app/apps/frontier-projection/target/release/herald /app/herald
 COPY --from=proxy-assets /proxy/ /app/
 COPY --from=vrf-build /prover/target/release/librealms_vrf_prover.so /app/prover/target/release/librealms_vrf_prover.so
 RUN mkdir /handover && chown bun:bun /handover
 USER bun
-ENTRYPOINT ["/app/herald-rs"]
+ENTRYPOINT ["/app/herald"]
 
 FROM build AS init
 COPY --from=vrf-build /prover/target/release/librealms_vrf_prover.so /app/deploy/athanor/vrf/prover/target/release/librealms_vrf_prover.so

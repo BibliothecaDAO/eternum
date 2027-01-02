@@ -10,7 +10,7 @@ const READ_THE_COSIGNERS_OWN_HEALTH = new Set([
   "deploy/athanor/cosigner/alerts.ts",
 ]);
 const NOT_READERS = {
-  "apps/herald-rs/": "Herald itself and its check",
+  "apps/frontier-projection/": "Herald itself and its check",
   "apps/web/": "its own pages live under /games",
   "apps/game/src/lab/": "answers as Herald in the lab",
   "apps/game/src/shell/lab/": "answers as Herald in the lab",

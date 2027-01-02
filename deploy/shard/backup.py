@@ -338,7 +338,7 @@ def moved_since(project, head):
     return [f"{project}: {accepted} transactions after the copy's head"] if accepted else []
 
 
-PROGRESS_TABLES = ("public.herald_fold_checkpoints", "public.herald_history_progress")
+PROGRESS_TABLES = ("public.herald_history_progress",)
 
 
 def compare_stored_rows(project, copy):
@@ -362,7 +362,8 @@ def write_row_digests(container, table, path):
 
 
 def row_digests_query(table):
-    return f'SELECT md5(held::text) COLLATE "C" FROM {table} AS held ORDER BY 1'
+    row = "(to_jsonb(held) - 'updated_at')" if table == "public.herald_fold_checkpoints" else "held"
+    return f'SELECT md5({row}::text) COLLATE "C" FROM {table} AS held ORDER BY 1'
 
 
 def count_lines(command):

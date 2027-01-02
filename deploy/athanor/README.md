@@ -38,9 +38,9 @@ contains only their public identity.
 
 ## Herald and client
 
-Create a separate PostgreSQL database and configure `HERALD_RPC_URL`, `HERALD_PUBLIC_RPC_URL`, `DATABASE_URL` and
-`NATIVE_WORLD_MANIFEST`. Start Herald as [its README](../../apps/herald-rs/README.md) shows, or build the shard
-package's Herald image, the one Herald build:
+Create a separate PostgreSQL database and configure `NODE_RPC_URL`, `HERALD_PUBLIC_RPC_URL`, `DATABASE_URL` and
+`NATIVE_WORLD_MANIFEST`. Start Herald as [its README](../../apps/frontier-projection/README.md) shows, or build the
+shard package's Herald image, the one Herald build:
 `git archive HEAD | docker build --target herald -f deploy/shard/Dockerfile -`. Export the committed revision for every
 local image build so private runtime files anywhere in the checkout stay out of the context. The candidate service must
 use that same manifest and chain.

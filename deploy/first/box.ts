@@ -4,7 +4,7 @@ import type { Target } from "./settings";
 import { command, shell, CommandFailure } from "./process";
 import type { PrivateStore } from "./private-store";
 import { PublicError } from "./errors";
-import { loadPassed } from "../../apps/herald-rs/check/load-proof";
+import { loadPassed } from "../../apps/frontier-projection/check/load-proof";
 
 export const artifactFiles = [
   ["ledger", "game_ledger_TestLords"],

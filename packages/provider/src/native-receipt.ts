@@ -1,7 +1,7 @@
 export { batchRemaining } from "./batch-progress";
 import { byteArray, hash, shortString } from "starknet";
 
-export const GAMEPLAY_REJECTED = BigInt(hash.getSelectorFromName("GameplayRejected"));
+const GAMEPLAY_REJECTED = BigInt(hash.getSelectorFromName("GameplayRejected"));
 
 type ReceiptEvent = { from_address: string; keys: string[]; data: string[] };
 

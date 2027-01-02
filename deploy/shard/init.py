@@ -118,10 +118,25 @@ def publish_prepared_config(config):
     password = POSTGRES_CONFIG / "postgres-password"
     password.write_text(shard.read_private_environment(DATA / "postgres.env")["POSTGRES_PASSWORD"])
     password.chmod(0o644)
-    publish("native-world.json", PUBLIC)
+    publish_world()
     publish("chain-config.yaml", PUBLIC)
     publish("collector.json", PUBLIC)
     publish("herald.env", HERALD_CONFIG)
+
+
+def publish_world():
+    document = json.loads((DATA / "native-world.json").read_text())
+    address = (document.get("world") or {}).get("address")
+    if address:
+        path = DATA / "athanor-release.json"
+        release = json.loads(path.read_text()) if path.exists() else {"_platform": {"registry": address}}
+        release["frontier"] = {
+            "slug": "frontier", "status": "deployed", "target": "games",
+            "chainId": document["shard"]["chainId"], "address": address,
+        }
+        shard.write_json(path, release)
+        publish("athanor-release.json", PUBLIC)
+    publish("native-world.json", PUBLIC)
 
 
 def publish(name, destination):
@@ -143,7 +158,7 @@ def deploy(config):
     else:
         record = deploy_world_once(config, env)
     report_unprovable_blocks(env, unchecked)
-    publish("native-world.json", PUBLIC)
+    publish_world()
     shard.write_json(complete, record)
     warm_native_classes(env)
     print(complete.read_text())
@@ -176,7 +191,7 @@ def bring_to_shipped_releases(config):
     unchecked = remember_first_unchecked_block(shard.wait_for_head_block(env["RPC_URL"]) + 1)
     shard.register_world_releases(config, DATA, env, shipped_releases())
     report_unprovable_blocks(env, unchecked)
-    publish("native-world.json", PUBLIC)
+    publish_world()
     warm_native_classes(env)
 
 
@@ -213,7 +228,7 @@ def replace_key(config, arguments):
     chain_id = json.loads((DATA / "native-world.json").read_text())["shard"]["chainId"]
     guardian = shard.read_guardian_identity(config["guardian_url"], chain_id)["guardianPublicKey"]
     subprocess.run(replace_key_command(guardian, *arguments), cwd=ROOT, env=env, check=True)
-    publish("native-world.json", PUBLIC)
+    publish_world()
 
 
 def replace_key_command(published_guardian, role, *leaked):
