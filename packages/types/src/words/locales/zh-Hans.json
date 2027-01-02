@@ -2337,7 +2337,7 @@
   "kit.BUILDING_PANEL.noBuildingSelected": "未选择建筑",
   "kit.BUILDING_PANEL.openPlot": "空余建造地块",
   "kit.BUILDING_PANEL.produces": "产出",
-  "kit.BUILDING_PANEL.cityLabor": "建造后，升至{city}还差{amount}{labor}。前往{surface}狩猎。",
+  "kit.BUILDING_PANEL.cityLabor": "建造后，升至{city}还需{amount}{labor}。前往{surface}狩猎。",
   "kit.BUILDING_PANEL.cost": "消耗",
   "kit.BUILDING_PANEL.confirmDelete": "确认删除",
   "kit.BUILDING_PANEL.delete": "删除",

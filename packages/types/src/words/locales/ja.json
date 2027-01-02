@@ -1202,7 +1202,7 @@
   "kit.SEASON_BOARD.bySites": "制圧拠点数順 · {players}",
   "kit.SEASON_BOARD.paid": "支払済み LORDS",
   "kit.SEASON_BOARD.paidTo": "{players}へ",
-  "kit.SEASON_BOARD.pace": "首位に必要な進捗は毎分{rate}",
+  "kit.SEASON_BOARD.pace": "首位に必要な進行度は毎分{rate}",
   "kit.SEASON_BOARD.expansion": "サイズ{size}の記録庫が必要",
   "kit.SEASON_BOARD.mist": "毎分{max}でも霧の勝利",
   "kit.SEASON_BOARD.firstTo": "最初に{finish}へ達した{FACTION_one}が勝利。",

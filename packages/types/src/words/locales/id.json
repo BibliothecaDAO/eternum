@@ -1202,7 +1202,7 @@
   "kit.SEASON_BOARD.bySites": "Diurutkan berdasarkan situs dibersihkan, {players}",
   "kit.SEASON_BOARD.paid": "LORDS dibayar",
   "kit.SEASON_BOARD.paidTo": "Kepada {players}",
-  "kit.SEASON_BOARD.pace": "Pemimpin perlu {rate} Kemajuan/menit",
+  "kit.SEASON_BOARD.pace": "Pemimpin perlu {rate} Progres/menit",
   "kit.SEASON_BOARD.expansion": "Perlu Arsip ukuran {size}",
   "kit.SEASON_BOARD.mist": "Kabut menang bahkan pada {max}/menit",
   "kit.SEASON_BOARD.firstTo": "{FACTION_one} pertama yang mencapai {finish} menang.",
