@@ -1,4 +1,4 @@
-import { aspectName, formatExact } from "@bibliothecadao/types";
+import { aspectName, formatDuration, formatExact } from "@bibliothecadao/types";
 import { afterEach, expect, it, vi } from "vitest";
 
 import type { RosterRow } from "@/launcher/season/season-screen";
@@ -70,6 +70,20 @@ const draw = (view: SeasonPageView, { width = 390 } = {}) => {
     );
   return { surface: drawn.surface, button, pressed };
 };
+
+it.each([
+  [900, 4, false, false],
+  [899, 4.1, true, false],
+  [450, 8, true, false],
+  [449, 8.1, false, true],
+] as const)("shows what the leader needs with %i minutes left", (minutes, rate, expanded, mist) => {
+  const secondsLeft = minutes * 60;
+  const { surface } = draw(raceOf({ secondsLeft, cards: CARDS.toReversed() }));
+  expect(surface.textContent).toContain(words.topBar.timeLeft(formatDuration(secondsLeft)));
+  expect(surface.textContent).toContain(words.seasonBoard.pace(rate));
+  expect(surface.textContent?.includes(words.seasonBoard.expansion(2))).toBe(expanded);
+  expect(surface.textContent?.includes(words.seasonBoard.mist(8))).toBe(mist);
+});
 
 it.each([360, 768])("draws every Aspect's height, altar and effects in the race's order at %i wide", (width) => {
   const { surface } = draw(raceOf(), { width });

@@ -50,6 +50,12 @@ const draw = (standing: GloryStanding, width = 390) => {
 const rowOf = (surface: HTMLElement, name: AchievementName) =>
   surface.querySelector<HTMLElement>(`[data-achievement="${name}"]`)!;
 
+it.each([390, 1200])("shows the Glory pool requirement until the first boss win at %i", (width) => {
+  expect(draw(standingWith({ SLAYER: 0 }), width).textContent).toContain(words.prizes.joins.glory);
+  clear?.();
+  expect(draw(standingWith({ SLAYER: 1 }), width).textContent).not.toContain(words.prizes.joins.glory);
+});
+
 it("lists every achievement the game holds, with the Glory and Renown they give", () => {
   const surface = draw(standingWith({}));
   expect(surface.querySelectorAll("[data-achievement]")).toHaveLength(NAMES.length);

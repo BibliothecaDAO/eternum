@@ -47,6 +47,7 @@ export interface PlotLines {
 export interface BuildScreen {
   tiles: readonly BuildTile[];
   chosen: string | undefined;
+  cityLabor?: number;
   plots?: { used: number; total: number };
   bane: BaneCut | null;
   refusal: Refusal | undefined;
@@ -234,6 +235,7 @@ const placement = (tile: BuildTile, view: BuildScreen, look: HudLook, unfold?: U
             align: "center",
             gap: 8,
           }),
+      view.cityLabor ? text(words.buildingPanel.cityLabor(view.cityLabor), type.label, tone.warn) : undefined,
       row([unfold, ...actions.map((action) => ({ ...action, grow: 1 }))], { gap: 8, align: "center" }),
     ],
     { gap: view.folded ? 10 : 4, element: { tag: "div", attributes: { "data-build-chosen": "" } } },

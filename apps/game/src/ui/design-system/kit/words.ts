@@ -38,6 +38,7 @@ import {
   formatAmount,
   formatDollars,
   formatExact,
+  formatToTheTenth,
   formatFigure,
   frontierTroopName,
   GIFT_ARCHER_SKIN,
@@ -1545,6 +1546,9 @@ function makeWords() {
     message("kit.altarCharge", { charge: formatExact(charge), threshold: formatExact(threshold) });
   const raceProgress = (height: number) => message("kit.raceProgress", { height: formatExact(height) });
   const SEASON_BOARD_WORDS = {
+    pace: (rate: number) => message("kit.SEASON_BOARD.pace", { rate: formatToTheTenth(rate) }),
+    expansion: (size: number) => message("kit.SEASON_BOARD.expansion", { size: formatExact(size) }),
+    mist: (max: number) => message("kit.SEASON_BOARD.mist", { max: formatExact(max) }),
     title: message("kit.SEASON_BOARD.title", { FRONTIER_SEASON: sharedWords.seasonName(FRONTIER_SEASON) }),
     phoneTitle: sharedWords.seasonName(FRONTIER_SEASON),
     noRace: message("kit.SEASON_BOARD.noRace"),
@@ -3295,6 +3299,13 @@ function makeWords() {
     producingNow: (resource: string) => message("kit.PRODUCTION.producingNow", { resource }),
   } as const;
   const BUILDING_PANEL_WORDS = {
+    cityLabor: (amount: number) =>
+      message("kit.BUILDING_PANEL.cityLabor", {
+        amount: formatExact(amount),
+        labor: LABOR,
+        city: sharedWords.realmLevelNames[RealmLevels.City],
+        surface: layerName(0),
+      }),
     noTileSelected: message("kit.BUILDING_PANEL.noTileSelected"),
     destroyFailed: message("kit.BUILDING_PANEL.destroyFailed"),
     noBuildingSelected: message("kit.BUILDING_PANEL.noBuildingSelected"),

@@ -1,3 +1,4 @@
+import { racePace } from "@/shell/season-tab/race-pace";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { type AspectId, aspectName } from "@bibliothecadao/types";
 
@@ -5,7 +6,7 @@ import { racePartsOf, type RaceBoard } from "@/launcher/season/race-parts";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import { leaderIn } from "@/three/race/race-towers";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, type UiBox, type UiNode } from "@/three/ui/ui-node";
+import { column, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import type { Refusal } from "@/ui/design-system/kit/refusal";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -20,6 +21,7 @@ export interface UnnamedPlayers {
 
 interface SeasonRacePage extends RaceBoard {
   state: "race";
+  secondsLeft?: number;
   result: { winner: string | null } | null;
   unnamed: UnnamedPlayers | null;
   goToDeep: GoToDeep | undefined;
@@ -68,7 +70,15 @@ const standIn = (state: "loading" | "failed" | "none", { look }: FrameSpace): Ui
 
 const raceBody = (view: SeasonRacePage, actions: SeasonPageActions, space: FrameSpace): UiNode[] => {
   const { aspectRows, boardOnSheet } = racePartsOf(space.look);
-  const race = column([view.result && resultLine(view.result, space), aspectRows(view.cards)], { gap: 12 });
+  const pace = view.result ? [] : racePace(view.cards, view.secondsLeft);
+  const race = column(
+    [
+      view.result && resultLine(view.result, space),
+      ...pace.map((line) => text(line, space.look.type.labelStrong, space.look.tone.gold)),
+      aspectRows(view.cards),
+    ],
+    { gap: 12 },
+  );
   const width = space.width - 2 * space.look.skin.window.inside;
   const board = column([boardOnSheet(view, actions, { phone: true, width }), ...unnamedRows(view, space)], {
     gap: 8,

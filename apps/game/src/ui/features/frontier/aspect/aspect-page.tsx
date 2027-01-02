@@ -77,18 +77,20 @@ function SeasonBoardPage({ board, game, ...props }: SeasonProps & { board: RaceB
   const [shownBoard, setShownBoard] = useState<AspectId | 0>(0);
   const select = useCallback(
     (store: NativeFactStore) => ({
+      deadline: store.get("GameRegistry", { game_id: game.gameId })?.scheduled_end_at,
       board: seasonBoard(board, identityIn(store, game.gameId, served), readAspectEffects(store, game.gameId, now)),
       goToDeep: goToDeepOf(store, board, home, canEnterDeepFrom(store, home), isMapView, onClose),
     }),
     [board, game.gameId, served, now, home, isMapView, onClose],
   );
-  const { board: race, goToDeep } = useNativeSelection(SEASON_BOARD_MODELS, select);
+  const { board: race, goToDeep, deadline } = useNativeSelection(SEASON_BOARD_MODELS, select);
   const rosters = race.rosters.filter(({ aspect }) => shownBoard === 0 || aspect === shownBoard);
   return (
     <SeasonFrame
       view={{
         state: "race",
         cards: race.cards,
+        secondsLeft: deadline === undefined ? undefined : Number(deadline) - now,
         result: race.result,
         board: shownBoard,
         roster: {

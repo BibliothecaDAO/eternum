@@ -41,6 +41,7 @@ export const realmBoard = (level = 0) => {
     ...release.definition.structures.buildings.map(({ category, rule }) =>
       set(`0x6${category}`, "BuildingRule", { ...rule, category, game_id: 1 }),
     ),
+    set("0x7a", "UpgradeRecipe", { game_id: 1, level: 1, costs: release.definition.structures.upgrades[0]!.costs }),
     ...placeRulesFacts(),
     set("0x70", "BoardRules", {
       game_id: 1,

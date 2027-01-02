@@ -1,5 +1,6 @@
 import { aspectName, formatExact, formatOrdinal, type PrizePoolStanding } from "@bibliothecadao/types";
 
+import { racePace } from "@/shell/season-tab/race-pace";
 import type { PlaceScreen } from "@/three/launcher/place";
 import type { TowerFoot } from "@/three/launcher/season";
 import type { TowersRoom } from "@/three/launcher/season-stand";
@@ -66,13 +67,14 @@ const headlineOf = (race: SeasonRace) => {
     };
   if (cards.length === 0) return { line: race.title, aspect: null, under: [status] };
   const goal = words.seasonBoard.firstTo(cards[0]!.finishHeight);
-  if (begins) return { line: words.seasonBoard.begins, aspect: null, under: [goal, words.seasonBoard.raise] };
+  const pace = racePace(cards, race.secondsLeft);
+  if (begins) return { line: words.seasonBoard.begins, aspect: null, under: [goal, words.seasonBoard.raise, ...pace] };
   const leader = leaderIn(cards);
-  if (!leader) return { line: status, aspect: null, under: [goal] };
+  if (!leader) return { line: status, aspect: null, under: [goal, ...pace] };
   return {
     line: words.seasonBoard.leads(aspectName(leader.aspectId)),
     aspect: leader.aspectId,
-    under: [[race.day, goal].filter(Boolean).join(" · ")],
+    under: [[race.day, goal].filter(Boolean).join(" · "), ...pace],
   };
 };
 

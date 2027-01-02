@@ -84,6 +84,7 @@ export interface SeasonEnd {
 }
 
 export interface SeasonRace {
+  secondsLeft?: number;
   end?: SeasonEnd;
   ended?: string;
   title: string;

@@ -654,6 +654,21 @@ describe("the build sheet", () => {
     sheet.close();
   });
 
+  it("shows the Labor still needed for City after paying for the chosen Workshop", () => {
+    const { store, realm } = realmBoard();
+    labor(store, 3_000n);
+    const sheet = open(store, realm);
+    act(() => sheet.card(buildingName(BuildingType.ResourceLabor, true)).click());
+    const city = configManager
+      .getRealmUpgradeCosts(RealmLevels.City)!
+      .find(({ resource }) => resource === ResourcesIds.Labor)!;
+    const workshop = configManager
+      .getBuildingCosts(BuildingType.ResourceLabor)!
+      .find(({ resource }) => resource === ResourcesIds.Labor)!;
+    expect(sheet.host.textContent).toContain(words.buildingPanel.cityLabor(city.amount + workshop.amount - 3_000));
+    sheet.close();
+  });
+
   it("offers Build for a Workshop on a realm whose own resources make no labor, as the contract allows on a board", () => {
     const { store, realm } = realmBoard();
     labor(store, 50_000n);

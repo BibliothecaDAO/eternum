@@ -17,10 +17,19 @@ import { iconDefinition } from "@/ui/design-system/icon-meaning";
 import { buildRefusal, type StockOf } from "@/ui/features/settlement/construction/build-refusal";
 import { plotsHeld, useBuildingGhost } from "@/ui/features/settlement/construction/plots";
 import { isPlotSelected, plotKey, sendBuilding } from "@/ui/features/settlement/construction/send-building";
-import { DEEP_PAYOUT_MODELS, getRealmInfo, raisedOn, readPlaceRules, readRealmBoard } from "@bibliothecadao/eternum";
+import {
+  configManager,
+  DEEP_PAYOUT_MODELS,
+  getRealmInfo,
+  raisedOn,
+  readPlaceRules,
+  readRealmBoard,
+} from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import {
   BuildingType,
+  RealmLevels,
+  ResourcesIds,
   formatAmount,
   formatRate,
   formatShort,
@@ -47,6 +56,7 @@ import { useTurnKey } from "./turn-key";
 const BUILD_MODELS = [
   ...DEEP_PAYOUT_MODELS,
   "Building",
+  "UpgradeRecipe",
   "ResourceBalance",
   "ResourceProduction",
   "ResourceWeight",
@@ -177,6 +187,7 @@ export const BuildSheet = ({
         buildTile(candidate, stockOf, bonusOf(candidate), candidate === option ? effect : undefined),
       )}
       chosen={option && String(option.category)}
+      cityLabor={option && !sending ? cityLaborAfter(realm.base.level, option, stockOf) : undefined}
       plots={plotsHeld(facts.store, realm)}
       onChoose={(key) => {
         setPicked(Number(key) as BuildingType);
@@ -195,6 +206,17 @@ export const BuildSheet = ({
       onClose={onClose}
     />
   );
+};
+
+const cityLaborAfter = (level: number, option: BuildOption, stockOf: StockOf) => {
+  if (level !== RealmLevels.Settlement || option.standing !== "open") return;
+  const held = stockOf(ResourcesIds.Labor).held;
+  const city = configManager
+    .getRealmUpgradeCosts(RealmLevels.City)
+    ?.find(({ resource }) => resource === ResourcesIds.Labor);
+  if (!city || held === undefined) return;
+  const cost = option.cost.find(({ resource }) => resource === ResourcesIds.Labor)?.amount ?? 0;
+  return Math.max(0, Math.ceil(city.amount + cost - held));
 };
 
 const optionPrices = (option: BuildOption): Price[] =>

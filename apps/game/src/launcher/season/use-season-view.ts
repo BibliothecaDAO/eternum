@@ -87,6 +87,7 @@ export const useSeasonView = (address: string | null) => {
       past: pastRows,
       race: {
         title: seasonTitle(season),
+        secondsLeft: !over && now >= season.clock.start_main_at ? season.clock.scheduled_end_at - now : undefined,
         day: seasonDayLabel(day.day, seasonDaysOf(season)) ?? "",
         status: over
           ? seasonEnded(season)

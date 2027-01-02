@@ -93,10 +93,15 @@ export const achievementsPage = (
 const splitAt = (groups: readonly Group[], foots: readonly number[]): (readonly Group[])[] =>
   [0, ...foots].map((from, index) => groups.slice(from, foots[index]));
 
-const gloryHead = ({ glory, renownPercent, renownLimitPercent }: GloryStanding, look: HudLook): UiBox => {
+const gloryHead = ({ places, glory, renownPercent, renownLimitPercent }: GloryStanding, look: HudLook): UiBox => {
   const { type, tone, phone } = look;
   const crown = image(iconUrl("crown"), SIGN);
   const won = text(words.deep.glory(Math.floor(glory)), type.heading, tone.gold, { grow: phone ? 0 : 1, lines: 1 });
+  const needsBoss = places.some(({ achievements }) =>
+    achievements.some(({ name, count }) => name === "SLAYER" && count === 0),
+  );
+  const qualification =
+    needsBoss && text([words.prizes.pools.glory, words.prizes.joins.glory].join(" · "), type.label, tone.warn);
   const renown = text(words.achievements.renown(renownPercent), type.heading, tone.ink, { lines: 1 });
   const rule = text(
     words.achievements.renownRule(rules.QUEST_RENOWN_PERCENT, renownLimitPercent),
@@ -109,8 +114,11 @@ const gloryHead = ({ glory, renownPercent, renownLimitPercent }: GloryStanding, 
     gap: 4,
     pad: [10, 14, 10, 14],
     body: phone
-      ? [row([crown, column([won, renown, rule], { gap: 4, grow: 1 })], { gap: 12, align: "center" })]
-      : [row([crown, won, renown], { gap: 8, align: "center" }), rule],
+      ? [row([crown, column([won, qualification, renown, rule], { gap: 4, grow: 1 })], { gap: 12, align: "center" })]
+      : [
+          row([crown, won, renown], { gap: 8, align: "center" }),
+          row([qualification, rule], { gap: 8, justify: "between" }),
+        ],
   });
 };
 
