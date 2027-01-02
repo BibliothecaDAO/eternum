@@ -22473,7 +22473,7 @@ snapshots:
       '@peculiar/asn1-android': 2.11.1
       '@peculiar/asn1-ecc': 2.11.1
       '@peculiar/asn1-rsa': 2.11.1
-      '@peculiar/asn1-schema': 2.11.0
+      '@peculiar/asn1-schema': 2.11.1
       '@peculiar/asn1-x509': 2.11.1
       '@peculiar/asn1-x509-post-quantum': 2.11.1
       '@peculiar/x509': 2.2.0

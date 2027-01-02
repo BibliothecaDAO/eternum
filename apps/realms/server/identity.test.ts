@@ -2856,6 +2856,35 @@ describe("default wallet", () => {
     });
   });
 
+  it("links a parent passkey once without rewriting a host wallet", async () => {
+    const browser = await newPlayer();
+    const { realmsId } = (await browser.session())!.user;
+    const original = makePasskey();
+    const host = new URL(ORIGIN).hostname;
+    const { address } = defaultWalletDeployment(
+      { origin: ORIGIN, rpId: host, publicKeyX: original.x },
+      await env.GUARDIAN.publicKey(),
+      realmsId,
+    );
+    await env.DB.prepare(
+      "INSERT INTO default_wallets(realms_id,address,deploy_key_x,credential_id,public_key_x,origin,rp_id,created_at) VALUES(?,?,?,?,?,?,?,?)",
+    )
+      .bind(realmsId, address, original.x, original.credentialId, original.x, ORIGIN, host, Date.now())
+      .run();
+    const read = async () => (await browser.request("/api/auth/wallet/default")).json();
+    const before = await read();
+    const input = await register(browser, makePasskey());
+    expect((await browser.request("/api/game/registration/finish", { body: input })).status).toBe(410);
+    expect(await (await browser.request("/api/game/devices", { body: {} })).json()).toEqual({
+      enabled: true,
+      devices: [],
+    });
+    expect(await read()).toEqual(before);
+    expect(before).toEqual({
+      wallet: { address, credentialId: original.credentialId, publicKeyX: original.x, origin: ORIGIN, rpId: host },
+    });
+  });
+
   it("answers a retry, even with another passkey, with the first wallet", async () => {
     const { browser, wallet } = await withWallet();
     const again = makePasskey();
@@ -3891,6 +3920,9 @@ describe("default wallet", () => {
         body: { otp: await walletCode(browser) },
       });
       expect(removed.status).toBe(200);
+      expect(
+        await env.DB.prepare("SELECT 1 FROM game_credentials WHERE realms_id=?").bind(realmsId).first(),
+      ).toBeNull();
       expect(await walletRow(realmsId)).toEqual({
         credential_id: passkey.credentialId,
         public_key_x: passkey.x,

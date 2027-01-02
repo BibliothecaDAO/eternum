@@ -25,7 +25,7 @@ async function setup() {
   const DB = createTestD1();
   const schema = readFileSync(new URL("../migrations/0100_game_login.sql", import.meta.url), "utf8");
   const pair = generateKeyPairSync("ec", { namedCurve: "P-256" });
-  const cose = fixtureCose(pair.publicKey.export({ format: "der", type: "spki" }).toString("base64url"));
+  const cose = fixtureCose(Buffer.from(pair.publicKey.export({ format: "der", type: "spki" })).toString("base64url"));
   await DB.batch([
     ...schema
       .split(";")
@@ -102,7 +102,7 @@ async function setup() {
         credentialId,
         authenticatorData: auth.toString("base64url"),
         clientDataJSON: client.toString("base64url"),
-        signature: signature.toString("base64url"),
+        signature: Buffer.from(signature).toString("base64url"),
       };
     };
   };

@@ -26,7 +26,7 @@ export default class RegistryOperator extends WorkerEntrypoint<Secrets> implemen
     return new Response(null, { status: 404 });
   }
 
-  private async submitter() {
+  async #submitter() {
     const node = provider();
     const registry = (entrypoint: string, calldata: string[] = []) =>
       node.callContract({ contractAddress: release.registryAddress, entrypoint, calldata }, "latest");
@@ -52,7 +52,7 @@ export default class RegistryOperator extends WorkerEntrypoint<Secrets> implemen
   }
 
   async inspect(owner: string, device: string) {
-    const node = await this.submitter();
+    const node = await this.#submitter();
     const contractAddress = player(owner);
     try {
       if (BigInt(await node.getClassHashAt(contractAddress, "latest")) !== BigInt(release.accountClass))
@@ -70,7 +70,7 @@ export default class RegistryOperator extends WorkerEntrypoint<Secrets> implemen
   }
 
   async deploy(owner: string) {
-    const account = await this.submitter();
+    const account = await this.#submitter();
     const result = await account.execute({
       contractAddress: "0x041a78e741e5af2fec34b695679bc6891742439f7afb8484ecd7766661ad02bf",
       entrypoint: "deployContract",
@@ -80,7 +80,7 @@ export default class RegistryOperator extends WorkerEntrypoint<Secrets> implemen
   }
 
   async change(owner: string, change: DeviceChange) {
-    const account = await this.submitter();
+    const account = await this.#submitter();
     if (change.account !== player(owner) || change.chainId !== release.chainId) throw new Error("wrong_game_account");
     const { r, s } = ec.starkCurve.sign(deviceChangeHash(change), this.env.GAME_GUARDIAN_KEY);
     const result = await account.execute({
