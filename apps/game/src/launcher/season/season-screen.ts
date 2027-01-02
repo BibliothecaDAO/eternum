@@ -6,6 +6,7 @@ import { stack, type UiBox, type UiChildren, type UiStanding } from "@/three/ui/
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { AspectCardData } from "@/ui/features/frontier/aspect/aspect-status-model";
+import type { RaceClock } from "@/shell/season-tab/race-pace";
 import type { GloryRow } from "@/shell/season-tab/glory-rows";
 
 import { failurePlate } from "../place-failure";
@@ -84,7 +85,7 @@ export interface SeasonEnd {
 }
 
 export interface SeasonRace {
-  secondsLeft?: number;
+  clock?: RaceClock;
   end?: SeasonEnd;
   ended?: string;
   title: string;

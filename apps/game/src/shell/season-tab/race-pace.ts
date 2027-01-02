@@ -7,15 +7,33 @@ import type { AspectCardData } from "@/ui/features/frontier/aspect/aspect-status
 
 const { deep, deep_rings } = release.definition.economy;
 const pay = deep.Some.building_pay;
-const archiveRates = deep_rings.map((rings) =>
+const archivePayPerTick = deep_rings.map((rings) =>
   rings.reduce((total, { sites }, ring) => {
     const archives = sites.filter((kind) => kind === nativeRuleConstants.DEEP_FOUNDATION);
     return total + archives.length * (ring === 0 ? pay.center : pay.ring);
   }, 0),
 );
 
-export const racePace = (cards: readonly AspectCardData[], secondsLeft: number | undefined): string[] => {
-  if (!cards.length || secondsLeft === undefined || secondsLeft <= 0) return [];
+export interface RaceClock {
+  secondsLeft: number;
+  tickSeconds: number;
+}
+
+export const raceClock = (
+  schedule: { start_main_at: number | bigint; scheduled_end_at: number | bigint },
+  now: number,
+  over: boolean,
+  scale: number,
+): RaceClock | undefined => {
+  const secondsLeft = Number(schedule.scheduled_end_at) - now;
+  if (over || now < Number(schedule.start_main_at) || secondsLeft <= 0) return;
+  return { secondsLeft, tickSeconds: release.definition.rules.tick_config.armies_tick_in_seconds / scale };
+};
+
+export const racePace = (cards: readonly AspectCardData[], race: RaceClock | undefined): string[] => {
+  if (!cards.length || !race) return [];
+  const { secondsLeft, tickSeconds } = race;
+  const archiveRates = archivePayPerTick.map((pay) => (pay * 60) / tickSeconds);
   const remaining = cards[0]!.finishHeight - Math.max(...cards.map(({ height }) => height));
   if (remaining <= 0) return [];
   const minutes = secondsLeft / 60;

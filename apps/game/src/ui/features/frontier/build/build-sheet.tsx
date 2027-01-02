@@ -181,19 +181,20 @@ export const BuildSheet = ({
     });
     return { adds: formatBps(placeStrength(rules, raisedOn(board, raised), raised)), targets };
   };
+  const refusal = option && standing(option);
   return (
     <BuildView
       tiles={options.map((candidate) =>
         buildTile(candidate, stockOf, bonusOf(candidate), candidate === option ? effect : undefined),
       )}
       chosen={option && String(option.category)}
-      cityLabor={option && !sending ? cityLaborAfter(realm.base.level, option, stockOf) : undefined}
+      cityLabor={option && !sending && !refusal ? cityLaborAfter(realm.base.level, option, stockOf) : undefined}
       plots={plotsHeld(facts.store, realm)}
       onChoose={(key) => {
         setPicked(Number(key) as BuildingType);
         setFolded(true);
       }}
-      refusal={option && standing(option)}
+      refusal={refusal}
       sending={sending}
       here={
         effect &&
@@ -209,7 +210,7 @@ export const BuildSheet = ({
 };
 
 const cityLaborAfter = (level: number, option: BuildOption, stockOf: StockOf) => {
-  if (level !== RealmLevels.Settlement || option.standing !== "open") return;
+  if (level !== RealmLevels.Settlement) return;
   const held = stockOf(ResourcesIds.Labor).held;
   const city = configManager
     .getRealmUpgradeCosts(RealmLevels.City)

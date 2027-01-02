@@ -5,6 +5,7 @@ import { beforeAll, expect, it } from "vitest";
 import { placeMeasures } from "@/launcher/place-frame";
 import type { SeasonFold } from "@/launcher/season/season-race-screen";
 import { type SeasonRace, seasonScreen } from "@/launcher/season/season-screen";
+import { TOWERS_FRAME } from "@/launcher/season/towers-frame";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { WAYS } from "@/testing/place-ways";
 import { hudScaleFor } from "@/three/game-ui/hud-scale";
@@ -301,5 +302,17 @@ it.each(SCREENS.flatMap(([width, height]) => ([null, "board"] as const).map((ope
     expect(Math.max(...down)).toBeLessThan(room.foot + HAIR);
     expect(Math.min(...across)).toBeGreaterThan(room.left - HAIR);
     expect(Math.max(...across)).toBeLessThan(room.right + HAIR);
+  },
+);
+
+it.each(SCREENS.flatMap(([width, height]) => [true, false].map((begins) => ({ width, height, begins }))))(
+  "leaves the full pace headline above the towers at $width with begins=$begins",
+  ({ width, height, begins }) => {
+    const screen = { width, height, phone: width < 600 };
+    const cards = begins ? RACE.cards.map((card) => ({ ...card, height: 0 })) : RACE.cards;
+    const race = { ...RACE, cards, begins, clock: { secondsLeft: 600, tickSeconds: 60 } };
+    const title = titleOver(screen, { view: { state: "race", race, past: [] } });
+    expect(title.towers - title.foot).toBe(TOWERS_FRAME.overTowers);
+    if (screen.phone) expect(title.top - title.headFoot).toBe(TOWERS_FRAME.overTowers);
   },
 );

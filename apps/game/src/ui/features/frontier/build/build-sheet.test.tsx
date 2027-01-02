@@ -654,9 +654,9 @@ describe("the build sheet", () => {
     sheet.close();
   });
 
-  it("shows the Labor still needed for City after paying for the chosen Workshop", () => {
+  it.each([0, 3_000])("shows the City shortfall only for an affordable Workshop with %i Labor", (held) => {
     const { store, realm } = realmBoard();
-    labor(store, 3_000n);
+    labor(store, BigInt(held));
     const sheet = open(store, realm);
     act(() => sheet.card(buildingName(BuildingType.ResourceLabor, true)).click());
     const city = configManager
@@ -665,7 +665,9 @@ describe("the build sheet", () => {
     const workshop = configManager
       .getBuildingCosts(BuildingType.ResourceLabor)!
       .find(({ resource }) => resource === ResourcesIds.Labor)!;
-    expect(sheet.host.textContent).toContain(words.buildingPanel.cityLabor(city.amount + workshop.amount - 3_000));
+    expect(sheet.host.textContent?.includes(words.buildingPanel.cityLabor(city.amount + workshop.amount - held))).toBe(
+      held >= workshop.amount,
+    );
     sheet.close();
   });
 

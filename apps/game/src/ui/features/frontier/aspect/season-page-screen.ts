@@ -1,4 +1,4 @@
-import { racePace } from "@/shell/season-tab/race-pace";
+import { racePace, type RaceClock } from "@/shell/season-tab/race-pace";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { type AspectId, aspectName } from "@bibliothecadao/types";
 
@@ -21,7 +21,7 @@ export interface UnnamedPlayers {
 
 interface SeasonRacePage extends RaceBoard {
   state: "race";
-  secondsLeft?: number;
+  clock?: RaceClock;
   result: { winner: string | null } | null;
   unnamed: UnnamedPlayers | null;
   goToDeep: GoToDeep | undefined;
@@ -70,7 +70,7 @@ const standIn = (state: "loading" | "failed" | "none", { look }: FrameSpace): Ui
 
 const raceBody = (view: SeasonRacePage, actions: SeasonPageActions, space: FrameSpace): UiNode[] => {
   const { aspectRows, boardOnSheet } = racePartsOf(space.look);
-  const pace = view.result ? [] : racePace(view.cards, view.secondsLeft);
+  const pace = view.result ? [] : racePace(view.cards, view.clock);
   const race = column(
     [
       view.result && resultLine(view.result, space),

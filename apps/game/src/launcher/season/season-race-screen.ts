@@ -67,7 +67,7 @@ const headlineOf = (race: SeasonRace) => {
     };
   if (cards.length === 0) return { line: race.title, aspect: null, under: [status] };
   const goal = words.seasonBoard.firstTo(cards[0]!.finishHeight);
-  const pace = racePace(cards, race.secondsLeft);
+  const pace = racePace(cards, race.clock);
   if (begins) return { line: words.seasonBoard.begins, aspect: null, under: [goal, words.seasonBoard.raise, ...pace] };
   const leader = leaderIn(cards);
   if (!leader) return { line: status, aspect: null, under: [goal, ...pace] };
@@ -166,18 +166,18 @@ export const headlineTop = (screen: PlaceScreen): number => {
   return screen.phone ? headFoot(true) + OVER_TOWERS : top + (headHeight - headlineRoom(screen, 1)) / 2;
 };
 
-const towersRoom = (screen: PlaceScreen, room: PlaceRoom, paneHeight: number): TowersRoom => {
+const towersRoom = (screen: PlaceScreen, room: PlaceRoom, paneHeight: number, titleHeight: number): TowersRoom => {
   const { phone } = screen;
   const foot = phone ? room.foot - paneHeight - AIR : room.foot - TOWERS_FRAME.desktop.foot;
   return {
-    head: headlineTop(screen) + headlineRoom(screen, 2) + OVER_TOWERS,
+    head: headlineTop(screen) + Math.max(titleHeight, headlineRoom(screen, 2)) + OVER_TOWERS,
     foot: foot - landmarkHeight(phone) - TOWERS_FRAME[towersLayout(screen)].nameUnder,
     ...towersSides(screen),
   };
 };
 
 export const towersRoomUnread = (screen: PlaceScreen, room: PlaceRoom, opened: SeasonFold | null): TowersRoom =>
-  towersRoom(screen, room, roomOnPhone(screen, room, opened, false).most);
+  towersRoom(screen, room, roomOnPhone(screen, room, opened, false).most, 0);
 
 type Named = { key: number; draw: (across: number) => UiBox };
 
@@ -242,6 +242,7 @@ export const raceAtRest = (rest: RaceAtRest, doors: RaceDoors, screen: PlaceScre
     screen,
     room,
     staysPut ? phoneRoom.most : Math.min(phoneRoom.most, wholePane(phoneRoom.most)),
+    headHeight,
   );
   const { left, right, foot } = towers;
   const feet = rest.feetIn(towers);

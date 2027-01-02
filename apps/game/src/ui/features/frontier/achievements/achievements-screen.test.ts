@@ -41,9 +41,12 @@ const stepsOf = (standing: GloryStanding, name: AchievementName) =>
 let clear: (() => void) | undefined;
 afterEach(() => clear?.());
 
-const draw = (standing: GloryStanding, width = 390) => {
+const draw = (standing: GloryStanding, width = 390, openPrizes?: () => void) => {
   const look = hudLook("frontier", width < 600);
-  const drawn = drawPart(look, achievementsPage(standing, { close: () => {} }, { look, width, height: 4_000 }));
+  const drawn = drawPart(
+    look,
+    achievementsPage(standing, { close: () => {}, openPrizes }, { look, width, height: 4_000 }),
+  );
   clear = drawn.clear;
   return drawn.surface;
 };
@@ -51,9 +54,11 @@ const rowOf = (surface: HTMLElement, name: AchievementName) =>
   surface.querySelector<HTMLElement>(`[data-achievement="${name}"]`)!;
 
 it.each([390, 1200])("shows the Glory pool requirement until the first boss win at %i", (width) => {
-  expect(draw(standingWith({ SLAYER: 0 }), width).textContent).toContain(words.prizes.joins.glory);
+  expect(draw(standingWith({ SLAYER: 0 }), width).textContent).not.toContain(words.prizes.joins.glory);
   clear?.();
-  expect(draw(standingWith({ SLAYER: 1 }), width).textContent).not.toContain(words.prizes.joins.glory);
+  expect(draw(standingWith({ SLAYER: 0 }), width, () => {}).textContent).toContain(words.prizes.joins.glory);
+  clear?.();
+  expect(draw(standingWith({ SLAYER: 1 }), width, () => {}).textContent).not.toContain(words.prizes.joins.glory);
 });
 
 it("lists every achievement the game holds, with the Glory and Renown they give", () => {

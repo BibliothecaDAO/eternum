@@ -34,6 +34,7 @@ import {
 } from "@/shell/season";
 import { chooseSeason, seasonRealm } from "@/shell/season-pick";
 import { useWallClockMinutes } from "@/shell/use-now";
+import { raceClock } from "@/shell/season-tab/race-pace";
 import { gloryRowOf, mergeAspectRosters } from "@/shell/season-tab/glory-rows";
 import { isSeasonOne, seasonOneLords, seasonOnePaid } from "@/shell/season-tab/archive/season-one";
 import { aspectMeaning } from "@/ui/design-system/icon-meaning";
@@ -87,7 +88,7 @@ export const useSeasonView = (address: string | null) => {
       past: pastRows,
       race: {
         title: seasonTitle(season),
-        secondsLeft: !over && now >= season.clock.start_main_at ? season.clock.scheduled_end_at - now : undefined,
+        clock: raceClock(season.clock, now, over, season.clock_scale),
         day: seasonDayLabel(day.day, seasonDaysOf(season)) ?? "",
         status: over
           ? seasonEnded(season)

@@ -2,6 +2,7 @@ import { aspectName, formatDuration, formatExact } from "@bibliothecadao/types";
 import { afterEach, expect, it, vi } from "vitest";
 
 import type { RosterRow } from "@/launcher/season/season-screen";
+import { raceClock, racePace } from "@/shell/season-tab/race-pace";
 import { drawPart } from "@/testing/drawn-part";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { nonEmpty } from "@/testing/non-empty";
@@ -78,7 +79,12 @@ it.each([
   [449, 8.1, false, true],
 ] as const)("shows what the leader needs with %i minutes left", (minutes, rate, expanded, mist) => {
   const secondsLeft = minutes * 60;
-  const { surface } = draw(raceOf({ secondsLeft, cards: CARDS.toReversed() }));
+  const { surface } = draw(
+    raceOf({
+      clock: raceClock({ start_main_at: 0, scheduled_end_at: secondsLeft }, 0, false, 1),
+      cards: CARDS.toReversed(),
+    }),
+  );
   expect(surface.textContent).toContain(words.topBar.timeLeft(formatDuration(secondsLeft)));
   expect(surface.textContent).toContain(words.seasonBoard.pace(rate));
   expect(surface.textContent?.includes(words.seasonBoard.expansion(2))).toBe(expanded);
@@ -190,4 +196,30 @@ it.each([
   const { surface } = draw({ state });
   expect(surface.textContent).toContain(line);
   expect(surface.querySelector("[data-aspect-id]")).toBeNull();
+});
+
+it("counts only the active race", () => {
+  const schedule = { start_main_at: 100, scheduled_end_at: 200 };
+  expect(raceClock(schedule, 99, false, 1)).toBeUndefined();
+  expect(raceClock(schedule, 100, false, 1)).toEqual({ secondsLeft: 100, tickSeconds: 60 });
+  expect(raceClock(schedule, 101, true, 1)).toBeUndefined();
+  expect(raceClock(schedule, 200, false, 1)).toBeUndefined();
+});
+
+it.each([
+  [4, 15, 16, 32],
+  [12, 5, 48, 96],
+] as const)("uses the Archive rates at %ix speed", (scale, tickSeconds, first, last) => {
+  const pace = (seconds: number) => {
+    const clock = raceClock({ start_main_at: 0, scheduled_end_at: seconds }, 0, false, scale);
+    expect(clock).toEqual({ secondsLeft: seconds, tickSeconds });
+    return racePace(CARDS, clock);
+  };
+  const atRate = (rate: number) => (3600 * 60) / rate;
+  expect(pace(atRate(first))).toEqual([
+    [words.topBar.timeLeft(formatDuration(atRate(first))), words.seasonBoard.pace(first)].join(" · "),
+  ]);
+  expect(pace(atRate(first) - 1)[1]).toBe(words.seasonBoard.expansion(2));
+  expect(pace(atRate(last))[1]).toBe(words.seasonBoard.expansion(2));
+  expect(pace(atRate(last) - 1)[1]).toBe(words.seasonBoard.mist(last));
 });
