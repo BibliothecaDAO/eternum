@@ -40,6 +40,18 @@ pub mod RegistryLogic {
         ReleaseEvent: ReleaseState::Event,
         RegistrarEvent: RegistrarState::Event,
     }
+    #[cfg(not(feature: "blitz"))]
+    #[abi(embed_v0)]
+    impl FrontierDay of crate::days::IFrontierDay<ContractState> {
+        fn current_day(self: @ContractState, game_id: u32) -> Option<crate::days::Day> {
+            let game = crate::logic::game::game(game_id);
+            let now = starknet::get_block_timestamp();
+            if now < game.start_main_at || now >= game.end_at {
+                return None;
+            }
+            Some(crate::days::day_of(game, crate::clock::day_unit_seconds(game), now))
+        }
+    }
     #[cfg(feature: "test_support")]
     #[abi(embed_v0)]
     impl Games of crate::game::IGame<ContractState> {

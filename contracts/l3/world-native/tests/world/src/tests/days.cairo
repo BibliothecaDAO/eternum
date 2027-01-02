@@ -1,3 +1,6 @@
+use crate::days::{DAYS_PER_BAG, IFrontierDayDispatcher, IFrontierDayDispatcherTrait, UNITS_PER_BAG};
+use crate::game::{IGameDispatcher, IGameDispatcherTrait};
+use super::play_fixture::{create_game, fixture_params};
 use snforge_std::fs::{FileTrait, read_txt};
 pub use world_test_support::tests::days::*;
 
@@ -114,4 +117,38 @@ fn an_early_finish_clips_the_day_without_changing_its_identity() {
     assert_eq!(day_of(ended, UNIT, second.start), Day { index: 1, start: second.start, end: finish });
     assert_eq!(crate::days::day_at_index(ended, UNIT, 1), Day { index: 1, start: second.start, end: finish });
     assert_eq!(day_of(ended, UNIT, second.start - 1), day_of(planned, UNIT, second.start - 1));
+}
+
+#[test]
+fn current_day_follows_the_frontier_clock_and_clips_the_last_day() {
+    let d = super::setup_with_host(false, "MapLogic", "TroopFixture", "Games");
+    let calendar = IFrontierDayDispatcher { contract_address: d.games };
+    assert_eq!(calendar.current_day(1), None);
+    for scale in array![1_u8, 2].span() {
+        let mut params = fixture_params((*scale).into());
+        params.clock_scale = *scale;
+        params.dev_mode_on = *scale != 1;
+        let unit = UNIT / Into::<u8, u32>::into(*scale);
+        params.duration_seconds = (UNITS_PER_BAG + 2) * Into::<u32, u64>::into(unit);
+        let id = create_game(d.games, params);
+        let game = IGameDispatcher { contract_address: d.games }.game(id);
+        snforge_std::start_cheat_block_timestamp(d.games, game.start_main_at - 1);
+        assert_eq!(calendar.current_day(id), None);
+        let mut start = game.start_main_at;
+        for index in 0..DAYS_PER_BAG + 1 {
+            let day = day_of(game, unit, start);
+            assert_eq!(day.index, index);
+            assert_eq!(day.start, start);
+            for at in array![start, day.end - 1].span() {
+                snforge_std::start_cheat_block_timestamp(d.games, *at);
+                assert_eq!(calendar.current_day(id), Some(day));
+            }
+            start = day.end;
+        }
+        assert_eq!(start, game.end_at);
+        for at in array![game.end_at, game.end_at + 1].span() {
+            snforge_std::start_cheat_block_timestamp(d.games, *at);
+            assert_eq!(calendar.current_day(id), None);
+        }
+    }
 }
