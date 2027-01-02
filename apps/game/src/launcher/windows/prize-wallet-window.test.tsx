@@ -3,10 +3,7 @@ import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-vi.mock("@realms-world/identity", async (original) => {
-  const identity = await original<typeof import("@realms-world/identity")>();
-  return { ...identity, gameRpId: () => identity.gameRpId("https://play.dev-realms.party") };
-});
+declare const jsdom: { reconfigure(options: { url: string }): void };
 
 vi.mock("@/hooks/context/starknet-provider", () => ({
   get StarknetProvider() {
@@ -43,6 +40,7 @@ const open = async (as: Parameters<typeof signInTestPlayer>[0]) => {
 const typeCode = (code: string) => page.type(words.wallet.stepCode, code);
 
 beforeEach(() => {
+  jsdom.reconfigure({ url: "https://play.dev-realms.party/" });
   vi.spyOn(identityClient, "gameRegistrationOptions").mockResolvedValue({
     rpId: "dev-realms.party",
     challenge: "AQID",
