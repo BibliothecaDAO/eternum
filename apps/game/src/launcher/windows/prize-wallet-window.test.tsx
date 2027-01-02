@@ -1,7 +1,12 @@
 import { IdentityRequestError } from "@realms-world/identity";
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+vi.mock("@realms-world/identity", async (original) => {
+  const identity = await original<typeof import("@realms-world/identity")>();
+  return { ...identity, gameRpId: () => identity.gameRpId("https://play.dev-realms.party") };
+});
 
 vi.mock("@/hooks/context/starknet-provider", () => ({
   get StarknetProvider() {
@@ -37,6 +42,17 @@ const open = async (as: Parameters<typeof signInTestPlayer>[0]) => {
 };
 const typeCode = (code: string) => page.type(words.wallet.stepCode, code);
 
+beforeEach(() => {
+  vi.spyOn(identityClient, "gameRegistrationOptions").mockResolvedValue({
+    rpId: "dev-realms.party",
+    challenge: "AQID",
+    id: "BAUG",
+    userHandle: "BwgJ",
+  });
+  vi.spyOn(identityClient, "finishGameRegistration").mockImplementation(async ({ credentialId }) => ({ credentialId }));
+  vi.spyOn(identityClient, "gameAccess").mockResolvedValue({ enabled: true, devices: [] });
+});
+
 afterEach(async () => {
   await page.close();
   player.leave();
@@ -49,6 +65,14 @@ it("asks a player with no wallet where prizes go, and makes a Realms wallet with
   await settled(() => expect(page.button(words.wallet.createWallet)?.disabled).toBe(false));
   expect(page.text()).toContain(words.wallet.prizesQuestion);
   await page.press(words.wallet.createWallet);
+  expect(player.device.create).toHaveBeenCalledOnce();
+  const options = player.device.create.mock.calls[0]![0].publicKey;
+  expect(options.rp.id).toBe("dev-realms.party");
+  expect(options.challenge).toEqual(new Uint8Array([1, 2, 3]));
+  expect(options.user.id).toEqual(new Uint8Array([7, 8, 9]));
+  expect(identityClient.finishGameRegistration).toHaveBeenCalledWith(
+    expect.objectContaining({ id: "BAUG", resident: true, clientDataJSON: "AQID" }),
+  );
   expect(player.identity.create).toHaveBeenCalledWith({ passkey: NEW_PASSKEY });
   expect(onClose).toHaveBeenCalledOnce();
 });
@@ -178,4 +202,22 @@ it("cancels a recovery under way from the wallet's own window, and offers no sec
   expect(player.identity.build.mock.lastCall![0]).toEqual([
     { contractAddress: REALMS_WALLET_ADDRESS, entrypoint: "cancel_escape", calldata: [] },
   ]);
+});
+
+it("enables a game credential and revokes a listed device without replacing the wallet", async () => {
+  const device = "0x123456789";
+  const access = vi.mocked(identityClient.gameAccess);
+  access.mockResolvedValue({ enabled: false, devices: [] });
+  await open({ linked: REALMS_WALLET_ADDRESS });
+  await settled(() => expect(page.button(words.wallet.enableGame)?.disabled).toBe(false));
+  access.mockResolvedValue({ enabled: true, devices: [device] });
+  await page.press(words.wallet.enableGame);
+  const revoke = words.wallet.revokeGame(device.slice(-8));
+  await settled(() => expect(page.button(revoke)?.disabled).toBe(false));
+  expect(identityClient.finishGameRegistration).toHaveBeenCalledOnce();
+  expect(player.identity.create).not.toHaveBeenCalled();
+  access.mockResolvedValue({ enabled: true, devices: [] });
+  await page.press(revoke);
+  expect(access).toHaveBeenCalledWith(device);
+  await settled(() => expect(page.button(revoke)).toBeUndefined());
 });

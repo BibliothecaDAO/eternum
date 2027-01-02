@@ -2,7 +2,7 @@ import { gameRpId, type GameLogin } from "@realms-world/identity";
 import { realmsAccountAddress, type DeviceChange } from "@realms-world/identity/account";
 import type { IdentityEnv } from "./env";
 
-const staging = {
+export const operatorRelease = {
   origin: "https://zkube.dev-realms.party",
   gameSlug: "zkube",
   revision: "c26432f01a68b307387d1053615eda4d0c89a386",
@@ -16,10 +16,8 @@ const staging = {
 
 export const gameRelease = (env: IdentityEnv) => {
   const rpId = gameRpId(env.BASE_URL);
-  return env.ENVIRONMENT === "staging" && rpId === "dev-realms.party" ? { ...staging, rpId } : null;
+  return env.ENVIRONMENT === "staging" && rpId === "dev-realms.party" ? { ...operatorRelease, rpId } : null;
 };
-
-export const operatorRelease = staging;
 
 interface DeviceState {
   active: boolean;
@@ -57,11 +55,15 @@ export async function reconcileDevice(env: IdentityEnv, id: string): Promise<Gam
   if (!lock) throw new Error("account_busy");
   try {
     const job = await db
-      .prepare("UPDATE game_devices SET attempted=? WHERE id=? RETURNING *")
+      .prepare(
+        `UPDATE game_devices SET attempted=?, state=CASE
+        WHEN state IN ('adding','active') AND EXISTS(SELECT 1 FROM revoked_devices WHERE realmsId=game_devices.realms_id AND deviceKey=game_devices.device)
+        THEN 'removing' ELSE state END WHERE id=? RETURNING *`,
+      )
       .bind(Date.now(), id)
       .first<Job>();
     const release = gameRelease(env);
-    if (!job || !release || job.release !== JSON.stringify(release) || !env.GAME_OPERATOR)
+    if (!job || !release || !env.GAME_OPERATOR || !matchesDeviceRelease(job, release))
       throw new Error("game_unavailable");
     const { chainId, target, accountClass, registryAddress } = release;
     const realmsId = job.realms_id;
@@ -74,6 +76,17 @@ export async function reconcileDevice(env: IdentityEnv, id: string): Promise<Gam
   }
 }
 
+function matchesDeviceRelease(job: Job, release: typeof operatorRelease) {
+  if (job.release === JSON.stringify(release)) return true;
+  if (job.state !== "removing") return false;
+  const previous = JSON.parse(job.release);
+  return (
+    previous.chainId === release.chainId &&
+    previous.registryAddress === release.registryAddress &&
+    previous.accountClass === release.accountClass
+  );
+}
+
 async function applyDevice(db: D1Database, operator: GameOperator, job: Job, token: string, login: GameLogin) {
   const { realmsId, account, chainId } = login;
   const removing = job.state === "removing";
@@ -82,7 +95,8 @@ async function applyDevice(db: D1Database, operator: GameOperator, job: Job, tok
     const result = await db
       .prepare(
         `UPDATE game_devices SET state=?,submission=?,approval=? WHERE id=? AND state=?
-      AND EXISTS(SELECT 1 FROM game_locks WHERE token=? AND expires>?)`,
+      AND EXISTS(SELECT 1 FROM game_locks WHERE token=? AND expires>?)
+      AND (state='removing' OR NOT EXISTS(SELECT 1 FROM revoked_devices WHERE realmsId=game_devices.realms_id AND deviceKey=game_devices.device))`,
       )
       .bind(state, submission, approval, job.id, job.state, token, Date.now())
       .run();
@@ -134,6 +148,7 @@ export async function resumeGameDevices(env: IdentityEnv) {
   const db = env.DB;
   const now = Date.now();
   await db.batch([
+    db.prepare("DELETE FROM game_locks WHERE expires<=?").bind(now),
     db.prepare("DELETE FROM game_challenges WHERE expires<=?").bind(now),
     db.prepare("DELETE FROM game_registrations WHERE expires<=?").bind(now),
     db.prepare("DELETE FROM game_credentials WHERE pending_until<=?").bind(now),

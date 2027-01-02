@@ -31,7 +31,8 @@ async function setup() {
       .split(";")
       .filter((value) => value.trim())
       .map((sql) => DB.prepare(sql)),
-    DB.prepare("CREATE TABLE user(realmsId TEXT,emailVerified INTEGER)"),
+    DB.prepare("CREATE TABLE user(realmsId TEXT UNIQUE,emailVerified INTEGER)"),
+    DB.prepare(readFileSync(new URL("../migrations/0004_revoked_devices.sql", import.meta.url), "utf8")),
     DB.prepare("INSERT INTO user VALUES(?,1)").bind(realmsId),
     DB.prepare("INSERT INTO game_credentials VALUES(?,?,?,?,?,'0x1',0,NULL,0)").bind(
       rpId,
@@ -142,6 +143,14 @@ it("binds signed bytes to one challenge, release, owner and device under racing 
   expect(responses.map((r) => r.status).sort()).toEqual([200, 409]);
   expect(await responses.find((r) => r.ok)!.json()).toEqual({ realmsId, account, target, chainId });
   expect(operator.change).toHaveBeenCalledTimes(1);
+});
+
+it("never authorizes a key from the account revocation history", async () => {
+  const { DB, operator, challenge, submit } = await setup();
+  const body = (await challenge())();
+  await DB.prepare("INSERT INTO revoked_devices VALUES(?,?,?)").bind(realmsId, body.deviceKey, Date.now()).run();
+  expect((await submit(body)).status).toBe(403);
+  expect(operator.change).not.toHaveBeenCalled();
 });
 
 it("refuses stale releases and expired challenges", async () => {

@@ -1,3 +1,5 @@
+import { generateKeyPairSync } from "node:crypto";
+import { attestation } from "./game-passkey-fixture";
 import { readFileSync } from "node:fs";
 import { createIdentityClient } from "@realms-world/identity";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
@@ -117,4 +119,25 @@ it("unfurls a shared day through the deployed bundle: the host's page with the l
 
   // A code no link has is the host's page, untouched.
   expect(await crawl("/s/NOPE2345")).toBe(GAME_PAGE);
+});
+
+it("registers one verified wallet credential through the Play client in workerd", async () => {
+  const { cookie } = await worker.signInWithEmailCode("game-login@realms.test");
+  const client = createIdentityClient({
+    apiUrl: ORIGIN + "/api",
+    fetch: (input, init) =>
+      worker.mf.dispatchFetch(String(input), {
+        ...init,
+        headers: { cookie, origin: ORIGIN, "content-type": "application/json" },
+      } as never) as unknown as Promise<Response>,
+  });
+  const options = await client.gameRegistrationOptions();
+  const pair = generateKeyPairSync("ec", { namedCurve: "P-256" });
+  const credentialId = Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString("base64url");
+  const publicKey = Buffer.from(pair.publicKey.export({ format: "der", type: "spki" })).toString("base64url");
+  const input = attestation(options, ORIGIN, { credentialId, publicKey });
+  await expect(client.finishGameRegistration({ ...input, resident: false })).rejects.toMatchObject({ status: 400 });
+  await expect(client.finishGameRegistration(input)).resolves.toEqual({ credentialId });
+  await expect(client.finishGameRegistration(input)).rejects.toMatchObject({ status: 410 });
+  expect(await client.gameAccess()).toEqual({ enabled: false, devices: [] });
 });
