@@ -1,3 +1,5 @@
+import { gameRpId, type GameRegistrationOptions } from "@realms-world/identity";
+import { attestation } from "./game-passkey-fixture";
 import { convertCalls, encodeChainName, environmentL2, lordsPurchaseCalls, MAINNET_TOKENS } from "@realms-world/chain";
 import { readdirSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -2795,9 +2797,19 @@ describe("default wallet", () => {
   };
   const create = (browser: ReturnType<typeof createBrowser>, body: Record<string, unknown>) =>
     browser.request("/api/auth/wallet/default", { body });
+  const register = async (browser: ReturnType<typeof createBrowser>, passkey: ReturnType<typeof makePasskey>) => {
+    const options = await browser.request("/api/game/registration/options", { body: {} });
+    expect(options.status).toBe(200);
+    const input = attestation((await options.json()) as GameRegistrationOptions, ORIGIN, passkey);
+    const finish = await browser.request("/api/game/registration/finish", { body: input });
+    expect(finish.status).toBe(200);
+    expect(await finish.json()).toEqual({ credentialId: passkey.credentialId });
+    return input;
+  };
   const withWallet = async () => {
     const browser = await newPlayer();
     const passkey = makePasskey();
+    await register(browser, passkey);
     const created = await create(browser, {
       passkey: { credentialId: passkey.credentialId, publicKey: passkey.publicKey },
     });
@@ -2821,7 +2833,7 @@ describe("default wallet", () => {
     const { browser, passkey, wallet } = await withWallet();
     const { user } = (await browser.session())!;
     const expected = defaultWalletDeployment(
-      { origin: ORIGIN, rpId: new URL(ORIGIN).hostname, publicKeyX: passkey.x },
+      { origin: ORIGIN, rpId: gameRpId(ORIGIN)!, publicKeyX: passkey.x },
       await env.GUARDIAN.publicKey(),
       user.realmsId,
     );
@@ -2840,7 +2852,7 @@ describe("default wallet", () => {
       credentialId: passkey.credentialId,
       publicKeyX: passkey.x,
       origin: ORIGIN,
-      rpId: new URL(ORIGIN).hostname,
+      rpId: gameRpId(ORIGIN)!,
     });
   });
 
@@ -2861,7 +2873,7 @@ describe("default wallet", () => {
       .run();
   };
   const signedBy = (passkey: ReturnType<typeof makePasskey>, digest: string) => {
-    const rpId = new URL(ORIGIN).hostname;
+    const rpId = gameRpId(ORIGIN)!;
     const authenticatorData = Buffer.concat([
       createHash("sha256").update(rpId).digest(),
       Buffer.from([0x1d, 0, 0, 0, 0]),
@@ -2900,8 +2912,9 @@ describe("default wallet", () => {
 
   it("takes an emailed code once the sign-in is more than minutes old, as any wallet change does", async () => {
     const browser = await newPlayer();
-    await ageSignIn(browser);
     const passkey = makePasskey();
+    await register(browser, passkey);
+    await ageSignIn(browser);
     const stale = await create(browser, { passkey: passkeyBody(passkey) });
     expect(stale.status).toBe(403);
     expect(((await stale.json()) as { message: string }).message).toBe("CODE_REQUIRED");
@@ -2915,15 +2928,17 @@ describe("default wallet", () => {
 
   it("keeps nothing of a passkey refused for want of a code, so a stolen session cannot plant one", async () => {
     const browser = await newPlayer();
+    const owner = makePasskey();
+    await register(browser, owner);
     await ageSignIn(browser);
+    expect((await browser.request("/api/game/registration/options", { body: {} })).status).toBe(403);
     // Someone holding the session cookie, but not the inbox, offers their own passkey.
     const planted = await create(browser, { passkey: passkeyBody(makePasskey()) });
-    expect(planted.status).toBe(403);
+    expect(planted.status).toBe(400);
     expect(
       ((await (await browser.request("/api/auth/wallet/default")).json()) as { wallet: unknown }).wallet,
     ).toBeNull();
     // The owner, with the code, makes the wallet from their own passkey.
-    const owner = makePasskey();
     const made = await create(browser, { passkey: passkeyBody(owner), otp: await walletCode(browser) });
     expect(((await made.json()) as { wallet: { publicKeyX: string } }).wallet.publicKeyX).toBe(owner.x);
   });
@@ -2934,6 +2949,7 @@ describe("default wallet", () => {
     const linked = createWallet();
     expect((await proveWallet(browser, linked, "link")).status).toBe(200);
     const passkey = makePasskey();
+    await register(browser, passkey);
     const refused = await create(browser, {
       passkey: { credentialId: passkey.credentialId, publicKey: passkey.publicKey },
     });
@@ -2958,7 +2974,7 @@ describe("default wallet", () => {
       wallet.address,
       [transfer],
       defaultWalletDeployment(
-        { origin: ORIGIN, rpId: new URL(ORIGIN).hostname, publicKeyX: passkey.x },
+        { origin: ORIGIN, rpId: gameRpId(ORIGIN)!, publicKeyX: passkey.x },
         await env.GUARDIAN.publicKey(),
         user.realmsId,
       ),
@@ -3080,7 +3096,7 @@ describe("default wallet", () => {
       const [, , signature, deployment, payer] = paymaster.execute.mock.lastCall!;
       expect(BigInt(signature.at(CO_SIGNER_KEY)!)).toBe(BigInt(FIRST));
       expect(payer).toBe("sponsor");
-      const owner = { origin: ORIGIN, rpId: new URL(ORIGIN).hostname, publicKeyX: passkey.x };
+      const owner = { origin: ORIGIN, rpId: gameRpId(ORIGIN)!, publicKeyX: passkey.x };
       expect(deployment).toEqual(defaultWalletDeployment(owner, FIRST, realmsId));
       expect(await keysOf(wallet.address)).toEqual({ deploy_guardian_key: null, guardian_key: null });
 
@@ -3107,7 +3123,7 @@ describe("default wallet", () => {
       installNewer();
       const { browser, passkey, wallet } = await withWallet();
       const { realmsId } = (await browser.session())!.user;
-      const owner = { origin: ORIGIN, rpId: new URL(ORIGIN).hostname, publicKeyX: passkey.x };
+      const owner = { origin: ORIGIN, rpId: gameRpId(ORIGIN)!, publicKeyX: passkey.x };
       expect(wallet.address).toBe(defaultWalletDeployment(owner, NEWER, realmsId).address);
       expect(await keysOf(wallet.address)).toEqual({ deploy_guardian_key: NEWER, guardian_key: NEWER });
       expect((await readStanding(browser)).coSignerReplacement).toBeNull();
@@ -3473,7 +3489,7 @@ describe("default wallet", () => {
   });
 
   describe("recovery", () => {
-    const rpId = new URL(ORIGIN).hostname;
+    const rpId = gameRpId(ORIGIN)!;
     const recover = async (
       browser: ReturnType<typeof createBrowser>,
       passkey: ReturnType<typeof makePasskey>,
@@ -4045,6 +4061,9 @@ describe("default wallet", () => {
         escape: { status: "ready", kind: "recovery", readyAt: 1, newOwner: guidOf(lost) },
         owner: true,
       });
+      expect(
+        await env.DB.prepare("SELECT revoked FROM game_credentials WHERE realms_id=?").bind(realmsId).first(),
+      ).toEqual({ revoked: 1 });
       expect(paymaster.build.mock.lastCall).toEqual([wallet.address, [escapeFinish(wallet.address)], null, "sponsor"]);
       expect(await walletRow(realmsId)).toEqual({
         credential_id: lost.credentialId,
