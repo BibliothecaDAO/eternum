@@ -1,24 +1,31 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
 import { deviceChangeHash, realmsAccountAddress, type DeviceChange } from "@realms-world/identity/account";
-import { Account, ec, hash, num, RpcError, RpcProvider } from "starknet";
-import { operatorRelease as release, type GameOperator } from "./game-enrollment";
+import { Account, constants, ec, hash, num, RpcError, RpcProvider } from "starknet";
+import shard from "../../../deploy/release/dev.json";
+import { resolveGameTransactionResourceBounds } from "../../../packages/core/src/account/transaction-resource-bounds";
+import { operatorRelease as release } from "../../../packages/identity/src/game-release";
+import type { GameOperator } from "./game-enrollment";
 import { gameSubmission } from "./game-submission";
 
 interface Secrets {
   GAME_OPERATOR_RPC_URL: string;
+  GAME_OPERATOR_RPC_TOKEN?: string;
   GAME_GUARDIAN_KEY: string;
   GAME_SUBMITTER_KEY: string;
   GAME_SUBMITTER_ADDRESS: string;
 }
 
+const submission = { tip: 0n, resourceBounds: resolveGameTransactionResourceBounds(BigInt(shard.l2_gas_bound)) };
 const player = (owner: string) => realmsAccountAddress(owner, release.accountClass, release.registryAddress);
-const provider = (nodeUrl: string) => {
+const provider = ({ GAME_OPERATOR_RPC_URL: nodeUrl, GAME_OPERATOR_RPC_TOKEN: token }: Secrets) => {
   if (new URL(nodeUrl).protocol !== "https:") throw new Error("game_rpc_invalid");
   return new RpcProvider({
     nodeUrl,
     blockIdentifier: "latest",
     baseFetch: async (url: RequestInfo | URL, init?: RequestInit) => {
-      const response = await fetch(url, { ...init, redirect: "manual" });
+      const headers = new Headers(init?.headers);
+      if (token) headers.set("Authorization", `Bearer ${token}`);
+      const response = await fetch(url, { ...init, headers, redirect: "manual" });
       if (!response.ok) throw new Error("game_rpc_failed");
       return response;
     },
@@ -31,7 +38,7 @@ export default class RegistryOperator extends WorkerEntrypoint<Secrets> implemen
   }
 
   async #submitter() {
-    const node = provider(this.env.GAME_OPERATOR_RPC_URL);
+    const node = provider(this.env);
     const registry = (entrypoint: string, calldata: string[] = []) =>
       node.callContract({ contractAddress: release.registryAddress, entrypoint, calldata }, "latest");
     const [chain, auth, allowed] = await Promise.all([
@@ -50,6 +57,7 @@ export default class RegistryOperator extends WorkerEntrypoint<Secrets> implemen
       throw new Error("game_release_mismatch");
     return new Account({
       provider: node,
+      cairoVersion: "1",
       address: this.env.GAME_SUBMITTER_ADDRESS,
       signer: this.env.GAME_SUBMITTER_KEY,
     });
@@ -78,11 +86,14 @@ export default class RegistryOperator extends WorkerEntrypoint<Secrets> implemen
 
   async deploy(owner: string) {
     const account = await this.#submitter();
-    const result = await account.execute({
-      contractAddress: "0x041a78e741e5af2fec34b695679bc6891742439f7afb8484ecd7766661ad02bf",
-      entrypoint: "deployContract",
-      calldata: [release.accountClass, owner, "0x0", "0x2", owner, release.registryAddress],
-    });
+    const result = await account.execute(
+      {
+        contractAddress: constants.LegacyUDC.ADDRESS,
+        entrypoint: constants.LegacyUDC.ENTRYPOINT,
+        calldata: [release.accountClass, owner, "0x0", "0x2", owner, release.registryAddress],
+      },
+      submission,
+    );
     await account.waitForTransaction(result.transaction_hash);
   }
 
@@ -90,16 +101,19 @@ export default class RegistryOperator extends WorkerEntrypoint<Secrets> implemen
     const account = await this.#submitter();
     if (change.account !== player(owner) || change.chainId !== release.chainId) throw new Error("wrong_game_account");
     const { r, s } = ec.starkCurve.sign(deviceChangeHash(change), this.env.GAME_GUARDIAN_KEY);
-    const result = await account.execute({
-      contractAddress: change.account,
-      entrypoint: change.action === "ADD" ? "add_device" : "revoke_device",
-      calldata: [change.deviceKey, num.toHex(r), num.toHex(s)],
-    });
+    const result = await account.execute(
+      {
+        contractAddress: change.account,
+        entrypoint: change.action === "ADD" ? "add_device" : "revoke_device",
+        calldata: [change.deviceKey, num.toHex(r), num.toHex(s)],
+      },
+      submission,
+    );
     return result.transaction_hash;
   }
 
   submissionStatus(hash: string) {
-    const node = provider(this.env.GAME_OPERATOR_RPC_URL);
+    const node = provider(this.env);
     return gameSubmission(() => node.getTransactionStatus(hash));
   }
 }

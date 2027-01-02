@@ -58,7 +58,7 @@ function onlyFields(value: unknown, fields: ReadonlySet<string>): boolean {
     !!value && typeof value === "object" && !Array.isArray(value) && Object.keys(value).every((key) => fields.has(key))
   );
 }
-function definedFrame(tx: PlayInvoke): boolean {
+export function definedFrame(tx: PlayInvoke): boolean {
   return (
     onlyFields(tx, TRANSACTION_FIELDS) &&
     onlyFields(tx.resource_bounds, new Set(["l1_gas", "l2_gas", "l1_data_gas"])) &&

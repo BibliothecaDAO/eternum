@@ -6,7 +6,9 @@ import { openProver, type StampProvider } from "../vrf/native";
 import { felt, gameInvoke, type PlayIdentity } from "../vrf/transaction";
 import { isChainRelay, permitsAccountRequest, withChainRelay, type ShardIdentity } from "./account-rpc-policy";
 import { accountRequestLimiter, rpcClientAddress } from "./rpc-client-limit";
-import { isPermanentChain, playerAccountOn } from "../../../packages/identity/src/account";
+import { operatorAuth, permitsOperatorRequest } from "./game-operator-policy";
+import { operatorRelease as release } from "../../../packages/identity/src/game-release";
+import { isPermanentChain, playerAccountOn, realmsAccountAddress } from "../../../packages/identity/src/account";
 import environments from "../../first/environments.json";
 import { BUSY_RETRY_MS, isNodeBusy } from "../../../config/deployer/clean/shared/node-provider";
 import {
@@ -192,6 +194,7 @@ export function startReadRpc(
   trustedProxy?: string,
   hostname = "0.0.0.0",
   writesClosed = () => existsSync(WRITES_CLOSED_FILE),
+  credentials?: { token?: string; address?: string },
 ) {
   const node = privateNode(upstream);
   if (trustedProxy && !isIP(trustedProxy)) throw new Error("RPC_TRUSTED_PROXY must be one IP address");
@@ -202,6 +205,7 @@ export function startReadRpc(
   ) {
     throw new Error("Shard init state must contain its account class, guardian key and Games address");
   }
+  const authenticate = operatorAuth(shard.chainId, credentials?.token, credentials?.address);
   const identity = withChainRelay(shard);
   const isPlayerAccount = playerAccountReader(node, identity);
   const allowance = accountRequestLimiter();
@@ -217,6 +221,7 @@ export function startReadRpc(
     async fetch(request, server) {
       const peer = server.requestIP(request)?.address;
       const client = peer ? rpcClientAddress(peer, trustedProxy, request.headers) : undefined;
+      const operator = authenticate(request);
       const response = await handlePublicRequest(
         request,
         node,
@@ -225,8 +230,9 @@ export function startReadRpc(
         client,
         allowance,
         inFlightAccounts,
-        isPlayerAccount,
+        operator ? (account, signal) => isRegistryAccount(node, account, signal) : isPlayerAccount,
         writesClosed,
+        operator,
       );
       if (timingAllowed) response.headers.set("Timing-Allow-Origin", "*");
       return response;
@@ -245,11 +251,24 @@ const isOfAccountClass: PlayerAccountRead = async (node, identity, sender, signa
   felt(await readNodeClass(node, sender, signal)) === felt(identity.accountClassHash);
 
 const isPlacedByGames: PlayerAccountRead = async (node, identity, sender, signal) => {
-  const request = { contract_address: sender, entry_point_selector: REALMS_ID, calldata: [] };
-  const [realmsId] = (await nodeCall(node, "starknet_call", [request, "pre_confirmed"], signal)) as [string];
+  const realmsId = await readRealmsId(node, sender, signal);
   const chain = { ...identity, contracts: { games: identity.games } };
   return felt(playerAccountOn(chain, realmsId)) === felt(sender);
 };
+
+async function readRealmsId(node: URL, sender: string, signal: AbortSignal) {
+  const request = { contract_address: sender, entry_point_selector: REALMS_ID, calldata: [] };
+  const [realmsId] = (await nodeCall(node, "starknet_call", [request, "pre_confirmed"], signal)) as [string];
+  return realmsId;
+}
+
+async function isRegistryAccount(node: URL, account: string, signal: AbortSignal) {
+  if (felt(await readNodeClass(node, account, signal)) !== felt(release.accountClass)) return false;
+  const owner = await readRealmsId(node, account, signal);
+  return (
+    !!felt(owner) && felt(realmsAccountAddress(owner, release.accountClass, release.registryAddress)) === felt(account)
+  );
+}
 
 async function readNodeClass(node: URL, sender: string, signal?: AbortSignal): Promise<string> {
   const value = await nodeCall(node, "starknet_getClassHashAt", ["pre_confirmed", sender], signal);
@@ -267,6 +286,7 @@ async function handlePublicRequest(
   inFlightAccounts: Set<string>,
   isPlayerAccount: PlayerAccountReader,
   writesClosed: () => boolean,
+  operator?: bigint,
 ): Promise<Response> {
   const startedAt = performance.now();
   const arriving = AbortSignal.any([request.signal, AbortSignal.timeout(BODY_TIMEOUT_MS)]);
@@ -304,7 +324,7 @@ async function handlePublicRequest(
   try {
     // Validate the entire batch before producing any proof.
     admitted = await untilAborted(
-      Promise.all(calls.map((call) => admitRequest(call, identity, request.signal, isPlayerAccount))),
+      Promise.all(calls.map((call) => admitRequest(call, identity, request.signal, isPlayerAccount, operator))),
       request.signal,
     );
   } catch {
@@ -337,20 +357,18 @@ async function admitRequest(
   identity: ShardIdentity & PlayIdentity,
   signal: AbortSignal,
   isPlayerAccount: PlayerAccountReader,
+  operator?: bigint,
 ): Promise<Admitted | undefined> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
   const call = value as RpcCall;
   if (call.jsonrpc !== "2.0") return undefined;
+  const checkAccount = (sender: string) => isPlayerAccount(sender, signal);
+  if (operator)
+    return (await permitsOperatorRequest(call, operator, identity.l2GasBound, checkAccount)) ? { call } : undefined;
   if (isRead(call)) return { call };
   const game = gameInvoke(invokeFrom(call), identity);
   if (game) return isJoinOutsideRelay(game, identity) ? undefined : { call, game };
-  if (
-    await permitsAccountRequest(call as unknown as Record<string, unknown>, identity, (sender) =>
-      isPlayerAccount(sender, signal),
-    )
-  )
-    return { call };
-  return undefined;
+  return (await permitsAccountRequest(call, identity, checkAccount)) ? { call } : undefined;
 }
 async function nodeCall(
   node: URL,
@@ -568,7 +586,10 @@ async function startConfiguredProxy() {
   await assertChainIdentity(node, identity, limit);
   const prover = openVerifiedProver(keyFile, identity);
   try {
-    startReadRpc(upstream, port, identity, prover, process.env.RPC_TRUSTED_PROXY);
+    startReadRpc(upstream, port, identity, prover, process.env.RPC_TRUSTED_PROXY, undefined, undefined, {
+      token: process.env.GAME_OPERATOR_RPC_TOKEN,
+      address: process.env.GAME_SUBMITTER_ADDRESS,
+    });
     console.log(JSON.stringify({ event: "public_rpc_ready" }));
   } catch {
     prover.close();

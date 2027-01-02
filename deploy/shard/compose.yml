@@ -132,7 +132,8 @@ services:
     init: true
     logging: *logging
     image: ${SHARD_HERALD_IMAGE:?Use the published Herald image digest}
-    entrypoint: ["/bin/sh", "-ec", "set -a; . /config/proxy.env; exec bun /app/read-rpc.js"]
+    entrypoint:
+      ["/bin/sh", "-ec", "set -a; . /config/proxy.env; exec bun --env-file=/keys/game-operator.env /app/read-rpc.js"]
     environment:
       NODE_RPC_URL: http://madara:9944
       NATIVE_WORLD_MANIFEST: /config/native-world.json
@@ -141,6 +142,11 @@ services:
     user: "${HOST_UID:?}:${HOST_GID:?}"
     volumes:
       - public-config:/config:ro
+      - type: bind
+        source: ${SHARD_DATA:-./data}/game-operator.env
+        target: /keys/game-operator.env
+        read_only: true
+        bind: { create_host_path: false }
       - type: bind
         source: ${SHARD_DATA:-./data}/vrf-key.json
         target: /keys/vrf-key.json

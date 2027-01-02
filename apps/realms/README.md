@@ -286,7 +286,13 @@ enable game sign-in there, then use that passkey on the game page. The wallet li
 digits. Revoking a device removes its access to all games allowed by the registry. Closing a tab only loses the local
 key. The registration, challenge and device payloads live in `packages/identity/src/game-login.ts`.
 
-Apply the D1 migrations and deploy the private Worker in `game-operator.jsonc` before updating staging identity. Use
-`GAME_OPERATOR_RPC_URL` for a private HTTPS node that accepts operator submissions and storage reads. Provision its
-`GAME_GUARDIAN_KEY`, `GAME_SUBMITTER_ADDRESS` and funded `GAME_SUBMITTER_KEY` separately. Verify the staging pins in
-`server/game-enrollment.ts` against the reviewed release. Production has no game operator.
+Apply the D1 migrations and deploy the private Worker in `game-operator.jsonc` before updating staging identity. Verify
+`packages/identity/src/game-release.ts` against the reviewed release. Set `GAME_OPERATOR_RPC_URL` to its HTTPS RPC and
+provision `GAME_GUARDIAN_KEY`, `GAME_SUBMITTER_ADDRESS` and `GAME_SUBMITTER_KEY` as Worker secrets. For the shard proxy,
+set `GAME_OPERATOR_RPC_TOKEN` to a dedicated random secret on the Worker. Put the same token and submitter address alone
+in the shard’s private `data/game-operator.env` (mode 0600, one KEY=value per line) and recreate the RPC container. An
+empty file leaves public policy in effect. The token permits account deployment and device addition on the pinned chain.
+It cannot revoke devices. Production has no game operator.
+
+Run `bun test deploy/athanor/scripts/game-operator-policy.test.ts` from the repository root to exercise the proxy over
+loopback. Run `pnpm --dir apps/realms test server/game-operator.test.ts` to check the Worker’s HTTPS headers.

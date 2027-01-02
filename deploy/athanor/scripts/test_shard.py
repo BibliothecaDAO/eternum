@@ -214,6 +214,22 @@ class ShardTest(unittest.TestCase):
         for name in ("madara", "postgres"):
             self.assertFalse(compose["services"][name].get("ports"))
 
+    def test_only_rpc_mounts_the_private_game_operator_settings(self):
+        services = deployed_compose()["services"]
+        mounts = [(name, volume["read_only"]) for name, service in services.items()
+                  for volume in service.get("volumes", []) if volume["target"] == "/keys/game-operator.env"]
+        self.assertEqual(mounts, [("rpc", True)])
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            env = {"HERALD_PUBLIC_RPC_URL": "https://rpc.test"}
+            shard.prepare_runtime_files(directory, env)
+            settings = directory / "game-operator.env"
+            self.assertEqual(settings.stat().st_mode & 0o777, 0o600)
+            self.assertEqual(settings.read_text(), "")
+            settings.write_text("GAME_OPERATOR_RPC_TOKEN=test-token")
+            shard.prepare_runtime_files(directory, env)
+            self.assertEqual(settings.read_text(), "GAME_OPERATOR_RPC_TOKEN=test-token")
+
     def test_collector_writes_the_node_metrics_into_data(self):
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)
