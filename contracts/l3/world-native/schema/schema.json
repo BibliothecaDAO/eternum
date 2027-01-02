@@ -2353,6 +2353,22 @@
       },
       {
         "type": "function",
+        "name": "current_day",
+        "inputs": [
+          {
+            "name": "game_id",
+            "type": "core::integer::u32"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "core::option::Option::<world_native::day_schedule::Day>"
+          }
+        ],
+        "state_mutability": "view"
+      },
+      {
+        "type": "function",
         "name": "expedition_home_ring",
         "inputs": [
           {
@@ -8798,6 +8814,20 @@
         }
       ]
     },
+    "core::option::Option::<world_native::day_schedule::Day>": {
+      "type": "enum",
+      "name": "core::option::Option::<world_native::day_schedule::Day>",
+      "variants": [
+        {
+          "name": "Some",
+          "type": "world_native::day_schedule::Day"
+        },
+        {
+          "name": "None",
+          "type": "()"
+        }
+      ]
+    },
     "core::option::Option::<world_native::deposits::DepositReceipt>": {
       "type": "enum",
       "name": "core::option::Option::<world_native::deposits::DepositReceipt>",
@@ -10117,6 +10147,24 @@
         {
           "name": "spire_direction",
           "type": "core::integer::u8"
+        }
+      ]
+    },
+    "world_native::day_schedule::Day": {
+      "type": "struct",
+      "name": "world_native::day_schedule::Day",
+      "members": [
+        {
+          "name": "index",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "start",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "end",
+          "type": "core::integer::u64"
         }
       ]
     },
@@ -14103,5 +14151,5 @@
       ]
     }
   },
-  "identity": "1411a81e3e7e2b03d51cc319ee336686fce7b19d67a193db54259ac4925c540c"
+  "identity": "dfe823b3a71fd4478de30266db4bfd27ba6a1052c49f604a98aaca912127be3d"
 }
