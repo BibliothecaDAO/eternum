@@ -43,7 +43,7 @@ rich Essence cores and {FRONTIER.deep.counts.richMine} rich {FRONTIER.names.labo
 
 Each day the Deep settles before it opens: the day's first orders, from any player anywhere in the game, give each
 Faction its gate for the day and set out fresh sites. On a busy morning this takes a few orders. Until it is ready,
-entering the Deep, attacking a site, and moving troops into or out of a garrison wait. A refused try to enter still
+entering the Deep, attacking a site, and moving troops into or out of a guard slot wait. A refused try to enter still
 counts as one of those orders, so trying again helps the day open.
 
 The Deep starts with {FRONTIER.deep.sizes[0].sites} sites and has only two sizes. The day after
@@ -52,28 +52,27 @@ sites and never shrinks. The gates move outward from {FRONTIER.deep.sizes[0].gat
 {FRONTIER.deep.sizes[1].gate} tiles from the Heart.
 
 **The Dark.** Past the gates, the Deep goes on with no edge, no sites, and no beast guards. Poison in the Dark kills
-{FRONTIER.deep.darkPoison} troops per tick ({FRONTIER.stamina.tickMinutes} minutes), and an army never arrives there
-when entering the Deep.
+{FRONTIER.deep.darkPoison} troops per minute, and an army never arrives there when entering the Deep.
 
 With {FRONTIER.deep.sizes[0].sites} sites:
 
-<PipeTable headers={["Tiles from the Heart", "Sites", "Guard", "Poison per tick"]}>
+<PipeTable headers={["Tiles from the Heart", "Sites", "Guard", "Poison per minute"]}>
   {FRONTIER.deep.sizes[0].ringsTable}
 </PipeTable>
 
 With {FRONTIER.deep.sizes[1].sites} sites:
 
-<PipeTable headers={["Tiles from the Heart", "Sites", "Guard", "Poison per tick"]}>
+<PipeTable headers={["Tiles from the Heart", "Sites", "Guard", "Poison per minute"]}>
   {FRONTIER.deep.sizes[1].ringsTable}
 </PipeTable>
 
 ## The {FRONTIER.deep.sitesCount} site kinds and their beasts
 
-Every game day, fresh beasts guard every Deep site. Deep beasts take no tick drain and do not respawn once cleared that
-day. Select any site to see its beast's portrait and melee or ranged badge, and what the site pays per tick. Once
-players' troops guard a site, each guard shows the troops it loses to poison per tick. Clearing the last defender claims
-the site for your player. Your army stays beside the site, and every guard slot starts empty. Sites with garrisoned
-troops pay out on every army tick ({FRONTIER.stamina.tickMinutes} minutes):
+Every game day, fresh beasts guard every Deep site. Deep beasts lose no troops to poison and do not respawn once cleared
+that day. Select any site to see its beast's portrait and melee or ranged badge, and what the site pays per minute. Once
+players' troops guard a site, each guard shows the troops it loses to poison per minute. Clearing the last defender
+claims the site for your player. Your army stays beside the site, and every guard slot starts empty. Guarded sites pay
+every minute.
 
 | Site                                                                 | Beast guard                                                                                                               | Mark                            | Bring                          | What holding it pays          |
 | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | ------------------------------ | ----------------------------- |
@@ -84,7 +83,7 @@ troops pay out on every army tick ({FRONTIER.stamina.tickMinutes} minutes):
 
 <Shot
   name="frontier/deep-site"
-  caption="With an army selected, select a Deep site to see who holds it, both sides' troop kinds and expected survivors before and after the attack, how many guards it has, what it pays per tick, and the Attack button with its stamina cost."
+  caption="With an army selected, select a Deep site to see who holds it, both sides' troop kinds and expected survivors before and after the attack, how many guards it has, what it pays per minute, and the Attack button with its stamina cost."
 />
 
 **Glory** comes from achievements. Each step you reach pays Glory once ({FRONTIER.glory.steps} for steps 1 to
@@ -93,26 +92,26 @@ troops pay out on every army tick ({FRONTIER.stamina.tickMinutes} minutes):
 pays no Glory of its own, though achievements count what you do in the Deep.
 
 Essence cores and {FRONTIER.names.laborMine}s pay your realm directly in Essence or labor. An Essence core pays
-{FRONTIER.deep.corePerTick} Essence per tick ({FRONTIER.deep.richCorePerTick} on a rich core), and a
-{FRONTIER.names.laborMine} pays {FRONTIER.deep.minePerTick} labor per tick ({FRONTIER.deep.richMinePerTick} on a rich
+{FRONTIER.deep.corePerTick} Essence per minute ({FRONTIER.deep.richCorePerTick} on a rich core), and a
+{FRONTIER.names.laborMine} pays {FRONTIER.deep.minePerTick} labor per minute ({FRONTIER.deep.richMinePerTick} on a rich
 mine). Each site's payout is one pool, shared among its surviving guards by troop count.
 
 ## Guard slots, troop drain, and PvP
 
 - **Guard slots:** a claimed Deep site has {FRONTIER.deep.guardSlots} guard slots. Send troops from an adjacent army to
-  garrison it. Any player of the owner's Faction can garrison any Deep site, guarded or not.
+  guard it. Any player of the owner's Faction can guard the site, even if other guards are already there.
 - **Slot capacity:** each slot holds one player's troops of a single type and tier, up to that player's army cap. Each
   player can hold at most one guard slot per Deep site (you can reinforce your own slot with more troops of the same
   type and tier, or withdraw all troops to free the slot). Only the player who supplied a slot can withdraw its troops,
   into their own adjacent army.
-- **Tick order (poison before pay):** every tick ({FRONTIER.stamina.tickMinutes} minutes), armies and guard slots lose
-  troops to Deep poison based on their ring, as the tables above show. Guards of a site lose troops at the same rate as
-  an army standing there. Vitriol lowers poison by {FRONTIER.oaths.vitriolReduction} per tick, and an active Antidote
-  lowers it by {FRONTIER.oaths.antidoteReductionPerTier} per tier, down to 0. An army in the field also gains
+- **Poison before pay.** Every minute, armies and guard slots lose troops to Deep poison based on their ring, as the
+  tables above show. Guards of a site lose troops at the same rate as an army standing there. Vitriol lowers poison by
+  {FRONTIER.oaths.vitriolReduction} per minute, and an active Antidote lowers it by
+  {FRONTIER.oaths.antidoteReductionPerTier} per tier, down to 0. An army in the field also gains
   +{FRONTIER.stamina.perTick} stamina. Held sites then split pay among surviving guards by troop count, and any emptied
   guard slot is free to fill again.
-- **Strike or wait:** check the rival guard's poison rate. Waiting lets you attack a weaker guard while the holder earns
-  ticks in the meantime.
+- **Strike or wait:** check the rival guard's poison rate. Waiting lets you attack a weaker guard while the holder keeps
+  collecting pay each minute.
 - **Attack order:** rival attackers fight one guard at a time, starting with the highest occupied slot. Guards keep
   their losses, so allies attacking in turn can weaken a site together. The player who clears the last guard captures
   the site. Allies can never attack allies.
@@ -121,8 +120,8 @@ mine). Each site's payout is one pool, shared among its surviving guards by troo
   that goes into a slot whole ends, and whatever the slot does not take ends with it. A slot cannot activate elixirs,
   gains nothing more while it holds troops, and loses everything when it empties. Select a guard to inspect its Oaths,
   elixir effects, and poison rate.
-- **Daily reset:** sites return to their beasts at the start of each game day. Any troops left in the garrison are lost.
-- **Pay by ring:** the Heart adds {FRONTIER.deep.payCenter} Progress per tick, and a ring Archive adds
+- **Daily reset:** sites return to their beasts at the start of each game day. Any troops left in guard slots are lost.
+- **Pay by ring:** the Heart adds {FRONTIER.deep.payCenter} Progress per minute, and a ring Archive adds
   {FRONTIER.deep.payRing} (the whole Faction gains it). Guards share the same amount as personal Progress by surviving
   troop count.
 - **Altars:** guards share {FRONTIER.deep.altarProgress} personal Progress per minute by surviving troop count. This

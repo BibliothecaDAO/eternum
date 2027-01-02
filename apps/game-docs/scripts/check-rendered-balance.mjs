@@ -248,7 +248,7 @@ export const frontierPhrases = (
   const onceOnlyOfferNames = ONCE_ONLY_SHOP_PACKS.map((packId) => shopWords.packs[packId]);
   const giftOffersAnd = listAnd([...onceOnlyOfferNames, shopWords.pass]);
   const rerollRule = `Spend a held Oath Reroll item or ${n(nativeFragments.ITEM_PRICE_OATH_REROLL)} Fragments to reroll one offered Oath on the ${personalLayersAnd}. Each offered Oath can be rerolled once.`;
-  const staminaPerMinute = `+${Number(((stamina.staminaGainPerTick * 60) / tick).toFixed(2))}/min`;
+  if (tick !== 60) throw new Error("Frontier guide assumes one army update per minute");
   const bit = (id) => 1 << (id - 1);
   const precision = BigInt(RESOURCE_PRECISION);
   const deepRings = preset.deep.sizes.flat();
@@ -299,7 +299,7 @@ export const frontierPhrases = (
         `Fires a ${nativeRules.FRONTIER_VOLLEY_PERCENT}% opening volley when attacking. Deals ${100 - nativeRules.FRONTIER_ARCHER_DAMAGE_PERCENT}% less damage than ${sharedWords.frontierTroopNames[TroopType.Knight].other} in melee.`,
         `${sharedWords.frontierTroopNames[TroopType.Paladin].other} ${buildingName(nativeResearch.SCOUTS_LODGE, true)} (castle level ${buildingOpensAtLevel(nativeResearch.SCOUTS_LODGE) + 1} (${rankName(buildingOpensAtLevel(nativeResearch.SCOUTS_LODGE))})) ${sharedWords.combatClass.blade}`,
         `Deals ${100 - nativeRules.FRONTIER_SCOUT_DAMAGE_PERCENT}% less damage than ${sharedWords.frontierTroopNames[TroopType.Knight].other} in melee.`,
-        `An army holds ${n(stamina.staminaKnightMax)} stamina and recovers ${stamina.staminaGainPerTick} every ${tick / 60} minutes (${staminaPerMinute}), so an empty bar fills in ${((stamina.staminaKnightMax / stamina.staminaGainPerTick) * tick) / 3600} hours.`,
+        `An army holds ${n(stamina.staminaKnightMax)} stamina and recovers ${n(stamina.staminaGainPerTick)} per minute, so an empty bar fills in ${((stamina.staminaKnightMax / stamina.staminaGainPerTick) * tick) / 3600} hours.`,
         `Exploring a tile costs ${stamina.staminaExploreStaminaCost} for ${sharedWords.frontierTroopNames[TroopType.Knight].other} and ${sharedWords.frontierTroopNames[TroopType.Archer].other}, and ${nativeRules.SCOUT_EXPLORE_STAMINA} for ${sharedWords.frontierTroopNames[TroopType.Paladin].other}. A step on an explored tile costs ${stamina.staminaTravelStaminaCost}, and an attack needs ${stamina.staminaAttackReq}.`,
         `For example, Stamina level 6 gives a ${n(staminaAtSix)} bar.`,
         `The Titans Oath adds a flat +${n(nativeOaths.TITANS_STAMINA)} on top of Stamina research (${n(stamina.staminaKnightMax + nativeOaths.TITANS_STAMINA)} max stamina at Stamina 0, or ${n(staminaAtSix + nativeOaths.TITANS_STAMINA)} at Stamina 6`,
@@ -433,15 +433,15 @@ export const frontierPhrases = (
         `Clearing the last defender claims the site for your player. Your army stays beside the site`,
         ...deepSites.filter(({ key }) => deepRings.some((ring) => ring.sites[key])).map((site) => site.name),
         `a claimed Deep site has ${n(nativeRules.DEEP_GUARD_SLOTS)} guard slots.`,
-        "Any player of the owner's Faction can garrison any Deep site, guarded or not.",
-        `An Essence core pays ${deepPayOf("core")} Essence per tick (${deepPayOf("richCore")} on a rich core), and a ${laborMine} pays ${deepPayOf("mine")} labor per tick (${deepPayOf("richMine")} on a rich mine).`,
-        `the Heart adds ${n(preset.deep.buildingPay.center)} Progress per tick, and a ring Archive adds ${n(preset.deep.buildingPay.ring)} (the whole Faction gains it).`,
+        "Any player of the owner's Faction can guard the site, even if other guards are already there.",
+        `An Essence core pays ${deepPayOf("core")} Essence per minute (${deepPayOf("richCore")} on a rich core), and a ${laborMine} pays ${deepPayOf("mine")} labor per minute (${deepPayOf("richMine")} on a rich mine).`,
+        `the Heart adds ${n(preset.deep.buildingPay.center)} Progress per minute, and a ring Archive adds ${n(preset.deep.buildingPay.ring)} (the whole Faction gains it).`,
         `Each step you reach pays Glory once (${new Intl.ListFormat("en").format(preset.glory.byStep.map(n))} for steps 1 to ${n(preset.glory.byStep.length)}; Crown has ${n(preset.glory.achievements.crown.times.length)} steps).`,
         `Glory Boost raises your Glory by ${n(preset.glory.questRenownPercent)}% for each daily quest you finish, up to ${n(preset.glory.questRenownPercent * preset.glory.renownQuestLimit)}%.`,
-        `Vitriol lowers poison by ${n(nativeOaths.VITRIOL_TROOPS_PER_TICK)} per tick`,
-        `Poison in the Dark kills ${n(preset.deep.darkPoison)} troops per tick`,
-        `${deepPayOf("core")} Essence per tick (${deepPayOf("richCore")} rich), shared by guards`,
-        `${deepPayOf("mine")} labor per tick (${deepPayOf("richMine")} rich), shared by guards`,
+        `Vitriol lowers poison by ${n(nativeOaths.VITRIOL_TROOPS_PER_TICK)} per minute`,
+        `Poison in the Dark kills ${n(preset.deep.darkPoison)} troops per minute`,
+        `${deepPayOf("core")} Essence per minute (${deepPayOf("richCore")} rich), shared by guards`,
+        `${deepPayOf("mine")} labor per minute (${deepPayOf("richMine")} rich), shared by guards`,
         `${n(preset.deep.altarProgress)} personal Progress per minute (shared by guards), plus 1 minute on the Blessing bar per minute held (full at ${n(preset.deep.altarThreshold)})`,
         `guards share ${n(preset.deep.altarProgress)} personal Progress per minute by surviving troop count.`,
         `A full bar (${n(preset.deep.altarThreshold)} minutes) gives a Blessing to your Faction`,
@@ -464,7 +464,7 @@ export const frontierPhrases = (
         `discarding skips the offered Oaths with no reward.`,
         rerollRule,
         `Strong Oath pairs`,
-        `Vitriol cuts poison by ${n(nativeOaths.VITRIOL_TROOPS_PER_TICK)} troops per tick in the field and in a guard slot`,
+        `Vitriol cuts poison by ${n(nativeOaths.VITRIOL_TROOPS_PER_TICK)} troops per minute in the field and in a guard slot`,
         (() => {
           const net = (mask) => {
             const cost = oathAttackStamina(mask, stamina.staminaAttackReq);

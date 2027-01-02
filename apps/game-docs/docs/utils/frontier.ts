@@ -608,9 +608,9 @@ const deepSizes = deepPreset.sizes.map((rings, index) => {
   };
 });
 const deepSitePays: Record<DeepSiteFamily, string> = {
-  foundation: `${n(deepPreset.buildingPay.center)} at the Heart or ${n(deepPreset.buildingPay.ring)} in a ring, in Progress per tick`,
-  core: `${deepPayOf("core")} Essence per tick (${deepPayOf("richCore")} rich), shared by guards`,
-  mine: `${deepPayOf("mine")} labor per tick (${deepPayOf("richMine")} rich), shared by guards`,
+  foundation: `${n(deepPreset.buildingPay.center)} at the Heart or ${n(deepPreset.buildingPay.ring)} in a ring, in Progress per minute`,
+  core: `${deepPayOf("core")} Essence per minute (${deepPayOf("richCore")} rich), shared by guards`,
+  mine: `${deepPayOf("mine")} labor per minute (${deepPayOf("richMine")} rich), shared by guards`,
   altar: `${n(deepPreset.altarProgress)} personal Progress per minute (shared by guards), plus 1 minute on the Blessing bar per minute held (full at ${n(deepPreset.altarThreshold)})`,
 };
 const deepFamilies = [...new Set(deepSites.map(({ family }) => family))].map((family) => {
@@ -756,8 +756,7 @@ export const FRONTIER = {
   stamina: {
     max: n(stamina.staminaKnightMax),
     perTick: n(stamina.staminaGainPerTick),
-    perMinute: `+${staminaPerMinute}/min`,
-    tickMinutes: n(tickMinutes),
+    perMinute: n(staminaPerMinute),
     fullHours: n(((stamina.staminaKnightMax / stamina.staminaGainPerTick) * tickMinutes) / 60),
     day8h: n(stamina.staminaKnightMax + dayLengthHours[0]! * staminaPerHour),
     day24h: n(stamina.staminaKnightMax + dayLengthHours.at(-1)! * staminaPerHour),
@@ -1075,7 +1074,7 @@ export const FRONTIER = {
         )} ${sharedWords.frontierTroopNames[TroopType.Knight].other}`,
       },
       {
-        job: `Hold a Deep site for ${holdTicks} ticks starting with ${n(holdStart)} ${sharedWords.frontierTroopNames[TroopType.Knight].other} (rival ${sharedWords.frontierTroopNames[TroopType.Knight].other} needed to clear)`,
+        job: `Hold a Deep site for ${n(holdTicks * tickMinutes)} minutes starting with ${n(holdStart)} ${sharedWords.frontierTroopNames[TroopType.Knight].other} (rival ${sharedWords.frontierTroopNames[TroopType.Knight].other} needed to clear)`,
         none: `${n(minKnightsToClear(holdBaseRemaining, { defenderGuard: true }))} ${sharedWords.frontierTroopNames[TroopType.Knight].other}`,
         first: `${oathName(oaths.PROTECTION)}: ${n(minKnightsToClear(holdBaseRemaining, { defenderGuard: true, defenderOaths: protectionMask }))} ${sharedWords.frontierTroopNames[TroopType.Knight].other}`,
         second: `${oathName(oaths.VITRIOL)}: ${n(minKnightsToClear(holdVitriolRemaining, { defenderGuard: true }))} ${sharedWords.frontierTroopNames[TroopType.Knight].other}`,

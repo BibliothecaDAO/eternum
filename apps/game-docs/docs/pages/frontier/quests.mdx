@@ -8,12 +8,17 @@ import { Shot } from "@/components/Media";
 
 # Daily quests
 
-Every game day brings a **daily quest** for your realm. Every realm can complete every daily quest from day 1 without
-any map unlock, building, or layer unlock. Select **Quest** in the Tracker at the top left. Check your progress and
-press **Claim** when complete. An hourglass appears until the first transaction of a new day draws the quest.
+Every Realm in the game gets the same **Daily Quest** each game day. Every realm can complete every daily quest from day
+1 without any map unlock, building, or layer unlock. Select **Quest** in the Tracker at the top left. Check your
+progress and press **Claim** when complete. An hourglass appears until the first transaction of a new day draws the
+quest.
 
 - Each of the {FRONTIER.quest.count} daily quests comes once every {FRONTIER.quest.count} days in shuffled order, and
   the same quest never runs two days in a row.
+- Each completed quest adds {FRONTIER.glory.renownPerQuest} to your [Glory Boost](/frontier/deep), up to
+  {FRONTIER.glory.renownMost}.
+- If your Labor store fills when you claim, the cart holds the excess until space opens. Any Labor left in the cart at
+  the end of the game day is lost.
 - The target grows with your castle level, as the table below shows. If you upgrade your castle before you finish, the
   quest asks for the new level's target.
 - For **{FRONTIER.quest.list[2].name}**, any guard counts, on any layer.
