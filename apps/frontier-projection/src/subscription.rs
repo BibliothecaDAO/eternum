@@ -113,10 +113,15 @@ impl View<'_> {
 
     pub fn overlay_diffs(&self, game: u32) -> Vec<Diff> {
         let mut diffs = Vec::new();
-        for transaction in &self.head.world.overlay.transactions {
+        let world = &self.head.world;
+        let release = world.overlay.transactions.iter().rposition(|tx| {
+            tx.changes.iter().any(|change| change.game == Some(game) && crate::rules::changes_rules(&change.model))
+        });
+        for (index, transaction) in world.overlay.transactions.iter().enumerate() {
             let mut set = Vec::new();
             let mut del = Vec::new();
-            for change in transaction.changes.iter().filter(|change| change.game.is_none_or(|owner| owner == game)) {
+            let derived = (release == Some(index)).then(|| world.overlay.fold.changed_rules(&world.fold, self.registry, game));
+            for change in transaction.changes.iter().chain(derived.iter().flatten()).filter(|change| change.game.is_none_or(|owner| owner == game)) {
                 match &change.row {
                     Some(row) => set.push(SetRow::new(change.model.clone(), row.clone())),
                     None => del.push(DelRow { model: change.model.clone(), key: change.entity.clone() }),

@@ -86,12 +86,12 @@ fn game_id(fact: &Fact) -> Result<u32, String> {
     u32::try_from(number(field(fact, "game_id"))?).map_err(|_| "Native game id exceeds u32".to_string())
 }
 
-pub fn closed_days(fold: &Fold, registry: &Registry, previous: i64, timestamp: i64, confirmed_block: u64) -> Result<Vec<ClosedDay>, String> {
+pub fn closed_days(fold: &Fold, registry: &Registry, previous: i64, timestamp: i64, confirmed_block: u64, replaying: Option<u32>) -> Result<Vec<ClosedDay>, String> {
     let rows = Rows { fold, registry };
     let mut closed = Vec::new();
     for game in rows.every("GameRegistry").iter().filter(|game| !is_check_game(game)) {
         let id = game_id(game)?;
-        if !fold.follows(Some(id)) {
+        if !replaying.map_or(fold.follows(Some(id)), |game| game == id) {
             continue;
         }
         let unit = number(field(&rows.required("SliceRules", id)?, "day_unit_seconds"))?;
@@ -425,8 +425,8 @@ impl DayClosing {
         DayClosing { previous, days: Vec::new() }
     }
 
-    pub fn before_block(&mut self, fold: &Fold, registry: &Registry, block: u64, timestamp: i64) -> Result<(), String> {
-        let closed = closed_days(fold, registry, self.previous, timestamp, block - 1)?;
+    pub fn before_block(&mut self, fold: &Fold, registry: &Registry, block: u64, timestamp: i64, replaying: Option<u32>) -> Result<(), String> {
+        let closed = closed_days(fold, registry, self.previous, timestamp, block - 1, replaying)?;
         let mut boards: HashMap<u32, Arc<Board>> = HashMap::new();
         for day in closed {
             let board = match boards.entry(day.game) {
@@ -463,10 +463,10 @@ pub async fn opening_timestamp(rpc: &Rpc, fold: &Fold, registry: &Registry, from
     Ok(0)
 }
 
-pub async fn closing_ranks(history: &History, registry: &Registry, closing: &DayClosing, from: u64, events: &[Value]) -> Result<Vec<Value>, String> {
+pub async fn closing_ranks(history: &History, tx: &tokio_postgres::Transaction<'_>, registry: &Registry, closing: &DayClosing, from: u64, events: &[Value]) -> Result<Vec<Value>, String> {
     let mut earlier = HashMap::new();
     for game in closing.games() {
-        let held = if from <= registry.deployment_block { Vec::new() } else { history.frontier_history(game, from - 1).await? };
+        let held = if from <= registry.deployment_block { Vec::new() } else { history.reward_events(tx, game, from - 1).await? };
         earlier.insert(game, held);
     }
     closing.ranks(&earlier, events)

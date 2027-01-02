@@ -92,8 +92,14 @@ async fn serve(shared: Arc<Shared>, subscriber: Subscriber, socket: WebSocketStr
         Ok(None) => return,
         Err(error) => return refuse(&mut sink, &selection, "open", &error).await,
     };
+    let handed_over = shared.handed_over();
+    tokio::pin!(handed_over);
     loop {
         tokio::select! {
+            _ = &mut handed_over => {
+                let _ = sink.send(close(1012, crate::live::REPLACED)).await;
+                break;
+            }
             message = outgoing.recv() => match message {
                 Some(Outgoing::Text(told)) => {
                     let text = told.text();

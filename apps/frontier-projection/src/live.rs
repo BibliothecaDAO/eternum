@@ -124,7 +124,7 @@ impl Shared {
         (shared, requests)
     }
 
-    fn view<'a>(&'a self, head: &'a Head) -> View<'a> {
+    pub(crate) fn view<'a>(&'a self, head: &'a Head) -> View<'a> {
         View { head, registry: &self.registry, ring: &self.ring, reaches: Reaches::default() }
     }
 

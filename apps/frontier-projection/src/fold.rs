@@ -184,10 +184,14 @@ impl Fold {
                 Decoded::Set { model, entity, .. } | Decoded::Member { model, entity, .. } | Decoded::Delete { model, entity, .. } => (*model,entity),
                 _ => continue,
             };
+            let game = decoded.game(&batch.registry);
+            if game.is_some_and(|id| batch.stopped_games().contains_key(&id)) {
+                continue;
+            }
             if batch.registry.models[model].name == "GameOverrides" && !matches!(decoded,Decoded::Set {..}) {
                 return Err("GameOverrides must be an immutable launch fact".into());
             }
-            keys.insert((model, decoded.game(&batch.registry).unwrap_or(0), entity.as_str()));
+            keys.insert((model, game.unwrap_or(0), entity.as_str(), matches!(decoded, Decoded::Set { .. })));
         }
         self.update_keys(&batch.registry, definitions, &batch.view, keys)
     }
@@ -195,20 +199,22 @@ impl Fold {
     pub fn catch_up<'a>(&mut self, registry: &Registry, definitions: &ReleaseDefinitions, view: &herald::fold::Fold, changes: impl Iterator<Item=&'a Change>) -> Result<(),String> {
         let keys = changes.filter_map(|change| {
             let model = registry.model(&change.model)?;
-            Some((model, change.game.unwrap_or(0), change.entity.as_ref()))
+            Some((model, change.game.unwrap_or(0), change.entity.as_ref(), change.row.is_some()))
         }).collect();
         self.update_keys(registry, definitions, view, keys)?;
         Ok(())
     }
 
-    fn update_keys(&mut self, registry: &Registry, definitions: &ReleaseDefinitions, view: &herald::fold::Fold, keys: BTreeSet<(usize,u32,&str)>) -> Result<Vec<Change>, String> {
+    fn update_keys(&mut self, registry: &Registry, definitions: &ReleaseDefinitions, view: &herald::fold::Fold, keys: BTreeSet<(usize,u32,&str,bool)>) -> Result<Vec<Change>, String> {
         self.stopped = view.stopped_games().clone().into_iter().collect();
         let mut rules_changed = BTreeSet::new();
-        for (model,game,entity) in keys {
+        for (model,game,entity,set) in keys {
             if self.is_evicted(model,game) { continue; }
-            if changes_rules(&registry.models[model].name) { rules_changed.insert(game); }
             match view.current(model,game,entity) {
-                Some(row) => self.put(model,row.clone())?,
+                Some(row) => {
+                    if set && changes_rules(&registry.models[model].name) { rules_changed.insert(game); }
+                    self.put(model,row.clone())?;
+                }
                 None => self.take(model,game,entity)?,
             }
         }
@@ -217,6 +223,20 @@ impl Fold {
             crate::rules::apply_release_rules(registry, definitions, self, crate::felt::Felt::from_u64(game.into()), &mut changes)?;
         }
         Ok(changes)
+    }
+
+    pub fn changed_rules(&self, shown: &Self, registry: &Registry, game: u32) -> Vec<Change> {
+        let mut changes = Vec::new();
+        for (index, model) in registry.models.iter().enumerate().filter(|(_, model)| model.derived) {
+            let keys: BTreeSet<_> = self.game_rows(index, game).chain(shown.game_rows(index, game)).map(|row| &row.key).collect();
+            for key in keys {
+                let row = self.current(index, game, key);
+                if row.map(|r| &r.json) != shown.current(index, game, key).map(|r| &r.json) {
+                    changes.push(Change { game: Some(game), model: Arc::from(model.name.as_str()), entity: key.clone(), row: row.cloned() });
+                }
+            }
+        }
+        changes
     }
 
     pub fn expedition_rules(&self, game: u32) -> Result<Option<ExpeditionRules>, String> {

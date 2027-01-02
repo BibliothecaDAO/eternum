@@ -20,6 +20,7 @@ const FRONTIER = "1";
 const BLITZ = "2";
 const PLAYERS = ["0x111", "0x222", "0x333"];
 const START = 1_800_000_000;
+const END = START + 864_000;
 const CHECKPOINT = manifest.native.deploymentBlock + 10;
 const READ = CHECKPOINT + 1;
 const BROKEN = CHECKPOINT + 2;
@@ -35,12 +36,12 @@ const registry = (game: string, family: number) =>
     family,
     start_settling_at: String(START - 100),
     start_main_at: String(START),
-    scheduled_end_at: String(START + 864_000),
-    end_at: String(START + 864_000),
+    scheduled_end_at: String(END),
+    end_at: String(END),
   });
 
-const rules = (game: string, dayUnit?: string) => [
-  rulesEvent(game, dayUnit),
+const rules = (game: string) => [
+  rulesEvent(game, "14400"),
   rowEvent("SettlementRules", [game], {
     registration_start: 0,
     registration_limit: 0,
@@ -53,7 +54,7 @@ const checkpoint = () =>
   checkpointOf([
     registry(FRONTIER, nativeIdentifiers.family.FRONTIER),
     registry(BLITZ, nativeIdentifiers.family.BLITZ),
-    ...rules(FRONTIER, "14400"),
+    ...rules(FRONTIER),
     ...rules(BLITZ),
   ]);
 
@@ -67,7 +68,7 @@ const battle = () => battleEvent("7", "8", String(START), BLITZ);
 
 const brokenBlocks = (sent: (event: Event) => Event) => [
   chainBlock(BROKEN, START + 2, [points(0, 20n), glory(2n), sent(points(1, 5n)), sent(battle()), glory(3n)]),
-  chainBlock(UNSAVED, START + 5, [sent(battle()), glory(6n)]),
+  chainBlock(UNSAVED, END, [sent(battle()), glory(6n)]),
 ];
 
 const chain = () =>
@@ -154,9 +155,18 @@ const stillStopped = async (base: string): Promise<Expected[]> => [
   ["the Frontier game's glory after that restart", await gloryIn(base), "5"],
 ];
 
+async function recoveredRanks(base: string) {
+  const response = await fetch(`${base}/games/${BLITZ}/days/0/ranks`);
+  const ranks = await response.json();
+  return [response.status, ranks.game_id, ranks.day_index, ranks.confirmed_block, JSON.stringify(ranks.entries)].join(
+    " ",
+  );
+}
+
 const caughtUp = async (base: string): Promise<Expected[]> => [
   ["health after a handover to one that can read it", await stoppedGames(base), "200 none"],
   ["the Frontier game's glory after the recovery", await gloryIn(base), "6"],
+  ["day closed during stopped-game replay", await recoveredRanks(base), `200 ${BLITZ} 0 ${LAST} []`],
   ["the Blitz game's points after the recovery", await pointsIn(base), "5 7 20"],
   ["the blocks of the Blitz game's battles in its history", await battlesIn(base), `${BROKEN} ${UNSAVED}`],
 ];
@@ -187,9 +197,13 @@ export async function stoppedGameDifferences(postgres: Postgres): Promise<string
     fake.setHead(UNSAVED);
     await again.untilConfirmed(UNSAVED);
     for (const block of brokenBlocks((event) => event)) fake.addBlock(block);
+    const follower = watch(again.base, FRONTIER);
+    await until([follower], (client) => client.snapshotEnded());
     const read = startHerald("stopped-game-read", world, seat);
     await again.left();
     await read.untilConfirmed(UNSAVED);
+    differences.push(...differing([["retiring writer close", follower.closes.join(", "), "1012 herald_replaced"]]));
+    follower.kill();
     differences.push(...differing(await caughtUp(read.base)));
     await read.stop("SIGTERM");
     console.log(

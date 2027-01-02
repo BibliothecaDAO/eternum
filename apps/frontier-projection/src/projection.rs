@@ -45,44 +45,95 @@ struct Staged {
 
 #[derive(Default)]
 struct Waiting {
-    blocks: Vec<(u64, Vec<Told>)>,
+    blocks: Vec<Delivery>,
     outcomes: Vec<Outcome>,
     head: Option<(u64, i64)>,
+}
+
+struct Delivery {
+    block: Option<u64>,
+    provisional: bool,
+    hash: Option<String>,
+    rows: Vec<Told>,
 }
 
 impl Waiting {
     fn append(&mut self, batch: &Batch, derived: Vec<Told>, outcomes: Vec<Outcome>) {
         self.outcomes.extend(outcomes);
-        self.blocks.extend(
-            batch
-                .changes
-                .blocks
-                .iter()
-                .map(|(block, rows)| (*block, changes(rows))),
-        );
+        for (number, rows) in &batch.changes.blocks {
+            self.blocks.push(Delivery {
+                block: Some(*number),
+                provisional: false,
+                hash: None,
+                rows: changes(rows),
+            });
+        }
         if !derived.is_empty() {
-            if let Some((number, rows)) = self.blocks.last_mut()
-                && *number == batch.block
+            if let Some(last) = self.blocks.last_mut()
+                && last.block == Some(batch.block)
+                && !last.provisional
             {
-                rows.extend(derived);
+                last.rows.extend(derived);
             } else {
-                self.blocks.push((batch.block, derived));
+                self.blocks.push(Delivery {
+                    block: Some(batch.block),
+                    provisional: false,
+                    hash: None,
+                    rows: derived,
+                });
+            }
+        }
+        for play in &batch.changes.plays {
+            self.blocks.push(Delivery {
+                block: play.block,
+                provisional: true,
+                hash: Some(play.hash.clone()),
+                rows: changes(&play.rows),
+            });
+        }
+        if !batch.changes.taken_back.is_empty() {
+            self.blocks.push(Delivery {
+                block: Some(batch.block),
+                provisional: true,
+                hash: None,
+                rows: changes(&batch.changes.taken_back),
+            });
+        }
+    }
+
+    fn coalesce(blocks: &mut [Delivery]) {
+        if blocks.len() > 1 {
+            let mut previous = std::collections::HashMap::new();
+            let key = |row: &Told| (row.change.model.clone(), row.change.entity.clone());
+            for row in blocks.iter().flat_map(|block| &block.rows) {
+                previous
+                    .entry(key(row))
+                    .or_insert_with(|| row.previous.clone());
+            }
+            for block in blocks.iter_mut().rev() {
+                block.rows.retain_mut(|row| {
+                    let Some(first) = previous.remove(&key(row)) else {
+                        return false;
+                    };
+                    row.previous = first;
+                    true
+                });
             }
         }
     }
 
     fn flush(&mut self, shared: &Shared, hub: &mut Hub) {
         let mut blocks = std::mem::take(&mut self.blocks);
-        if blocks.len() > 1 {
-            let mut written = std::collections::HashSet::new();
-            for (_, rows) in blocks.iter_mut().rev() {
-                rows.retain(|row| {
-                    written.insert((row.change.model.clone(), row.change.entity.clone()))
-                });
-            }
-        }
-        for (number, rows) in blocks {
-            shared.broadcast(hub, rows, Some(number), false, None, None);
+        Self::coalesce(&mut blocks);
+        for block in blocks {
+            shared.broadcast(
+                hub,
+                block.rows,
+                block.block,
+                block.provisional,
+                block.hash.as_deref(),
+                None,
+            );
         }
         shared.publish_outcomes(hub, std::mem::take(&mut self.outcomes));
     }
@@ -110,16 +161,65 @@ impl Frontier {
         }
     }
 
-    fn candidate(&self, batch: &Batch) -> Result<(World, Vec<Told>), String> {
-        let mut world = self.shared.head().world.clone();
+    fn stage(&self, batch: &Batch, before: &World) -> Result<Staged, String> {
+        let received = Instant::now();
+        let phases = HeadPhases::start();
+        let (world, derived) = phases.time(
+            if batch.confirmed {
+                Phase::Fold
+            } else {
+                Phase::Overlay
+            },
+            || self.candidate(batch, before.clone()),
+        )?;
+        let outcomes = outcomes(batch, &self.shared.head().world.overlay.transactions)?;
+        Ok(Staged {
+            world,
+            derived,
+            outcomes,
+            phases,
+            received,
+        })
+    }
+
+    fn before(&self, batch: &Batch) -> Result<World, String> {
+        let mut before = self.shared.head().world.clone();
+        if let Some(game) = batch.replaying {
+            let stop = before
+                .fold
+                .stops()
+                .get(&game)
+                .ok_or("Missing stopped game")?;
+            if batch.block != stop.block {
+                return Ok(self
+                    .staged
+                    .lock()
+                    .take()
+                    .ok_or("Missing prior recovery block")?
+                    .world);
+            }
+            before.confirmed_timestamp = None;
+        }
+        Ok(before)
+    }
+
+    fn candidate(&self, batch: &Batch, mut world: World) -> Result<(World, Vec<Told>), String> {
         let timestamp = batch.timestamp.ok_or("Missing block timestamp")? as i64;
-        world.clock = world.clock.max(timestamp);
-        let derived;
+        if !batch.confirmed {
+            world.clock = world.clock.max(timestamp);
+        }
+        let mut derived;
         if batch.confirmed {
             derived = world.fold.update(batch, &self.shared.definitions)?;
             world.confirmed_block = batch.block;
             world.confirmed_timestamp = Some(timestamp);
+            let shown = if self.waiting.lock().blocks.is_empty() {
+                world.overlay.fold
+            } else {
+                world.overlay.shown
+            };
             world.overlay = Overlay::new(&world.fold);
+            world.overlay.shown = shown;
             world.overlay.block = Some(batch.block + 1);
         } else {
             let mut overlay = Overlay::new(&world.fold);
@@ -129,13 +229,28 @@ impl Frontier {
             world.overlay = overlay;
         }
         let previous = self.shared.head();
+        let shown = &previous.world.overlay;
+        let games: std::collections::BTreeSet<_> = shown
+            .transactions
+            .iter()
+            .flat_map(|tx| &tx.changes)
+            .filter(|change| crate::rules::changes_rules(&change.model))
+            .filter_map(|change| change.game)
+            .collect();
+        for game in games {
+            derived.retain(|change| change.game != Some(game));
+            derived.extend(
+                world
+                    .overlay
+                    .fold
+                    .changed_rules(&shown.fold, &batch.registry, game),
+            );
+        }
         let rows = derived
             .into_iter()
             .map(|change| {
                 let model = batch.registry.model(&change.model).expect("derived model");
-                let previous = previous
-                    .world
-                    .overlay
+                let previous = shown
                     .fold
                     .current(model, change.game.unwrap_or(0), &change.entity)
                     .cloned();
@@ -145,21 +260,26 @@ impl Frontier {
         Ok((world, rows))
     }
 
-    async fn record(&self, tx: &Transaction<'_>, batch: &Batch) -> Result<(), Error> {
-        let head = self.shared.head();
-        let previous = match head.world.confirmed_timestamp {
+    async fn record(
+        &self,
+        tx: &Transaction<'_>,
+        batch: &Batch,
+        before: &World,
+    ) -> Result<(), Error> {
+        let previous = match before.confirmed_timestamp {
             Some(timestamp) => timestamp,
             None => {
-                opening_timestamp(&self.rpc, &head.world.fold, &batch.registry, batch.block).await?
+                opening_timestamp(&self.rpc, &before.fold, &batch.registry, batch.block).await?
             }
         };
         let mut closing = DayClosing::new(previous);
-        if batch.block > 0 && batch.replaying.is_none() {
+        if batch.block > 0 {
             closing.before_block(
-                &head.world.fold,
+                &before.fold,
                 &batch.registry,
                 batch.block,
                 batch.timestamp.ok_or("Missing timestamp")? as i64,
+                batch.replaying,
             )?;
         }
         Ok(self.shared.history.record(tx, batch, &closing).await?)
@@ -203,6 +323,9 @@ impl Frontier {
         world.overlay.transactions = stream.overlay_transactions().to_vec();
         let handed = self.handed.lock().take();
         if let Some(state) = &handed {
+            if state.confirmed_block != height {
+                return Err("Transferred Frontier height differs from confirmed checkpoint".into());
+            }
             world.clock = state.clock;
             world.confirmed_timestamp = state.confirmed_timestamp;
         } else if let Some((block, timestamp)) = self.shared.history.restored_time
@@ -269,8 +392,8 @@ impl Frontier {
                     None,
                 );
                 shared.publish_outcomes(&mut hub, staged.outcomes);
+                self.publish_plays(&mut hub, batch, staged.received);
             }
-            self.publish_plays(&mut hub, batch, staged.received);
             if !batch.confirmed && staged.world.clock > previous_clock {
                 shared.publish_heads(
                     &mut hub,
@@ -288,6 +411,17 @@ impl Frontier {
         }
         Ok(())
     }
+
+    fn confirm_head(&self, hub: &mut Hub, block: u64, timestamp: i64) {
+        let head = self.shared.head();
+        if timestamp > head.world.clock {
+            let mut world = head.world.clone();
+            world.clock = timestamp;
+            self.shared.publish(&world);
+        }
+        self.shared.publish_heads(hub, block, timestamp, false);
+    }
+
     fn publish_plays(&self, hub: &mut Hub, batch: &Batch, received: Instant) {
         let shared = &self.shared;
         for play in &batch.changes.plays {
@@ -345,29 +479,15 @@ impl Projection for Frontier {
         if batch.registry.world != self.shared.registry.world {
             return Ok(());
         }
-        let received = Instant::now();
-        let phases = HeadPhases::start();
-        let (world, derived) = phases.time(
-            if batch.confirmed {
-                Phase::Fold
-            } else {
-                Phase::Overlay
-            },
-            || self.candidate(batch),
-        )?;
-        let outcomes = outcomes(batch, &self.shared.head().world.overlay.transactions)?;
+        let before = self.before(batch)?;
+        let staged = self.stage(batch, &before)?;
         if batch.confirmed {
-            phases
-                .io(self.record(tx.ok_or("Missing SQL transaction")?, batch))
+            staged
+                .phases
+                .io(self.record(tx.ok_or("Missing SQL transaction")?, batch, &before))
                 .await?;
         }
-        self.staged.lock().replace(Staged {
-            world,
-            derived,
-            outcomes,
-            phases,
-            received,
-        });
+        self.staged.lock().replace(staged);
         Ok(())
     }
 
@@ -402,7 +522,7 @@ impl Projection for Frontier {
         if slug == SLUG {
             let mut hub = self.shared.hub.lock();
             if let Some((block, timestamp)) = self.waiting.lock().head.take() {
-                self.shared.publish_heads(&mut hub, block, timestamp, false);
+                self.confirm_head(&mut hub, block, timestamp);
             }
         }
     }
@@ -424,7 +544,7 @@ impl Projection for Frontier {
         let mut waiting = self.waiting.lock();
         waiting.flush(&self.shared, &mut hub);
         if let Some((block, timestamp)) = waiting.head.take() {
-            self.shared.publish_heads(&mut hub, block, timestamp, false);
+            self.confirm_head(&mut hub, block, timestamp);
         }
     }
 
@@ -455,3 +575,7 @@ impl Projection for Frontier {
         Ok(())
     }
 }
+
+#[cfg(test)]
+#[path = "orders.rs"]
+mod orders;

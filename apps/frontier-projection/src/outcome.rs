@@ -135,6 +135,9 @@ fn bounded_length(value: &Felt, limit: usize) -> Result<usize, String> {
 }
 
 fn short_string(felt: &Felt) -> String {
+    if felt.is_zero() {
+        return String::new();
+    }
     let hex = felt.hex();
     let digits = hex.trim_start_matches("0x").as_bytes();
     digits
@@ -146,4 +149,10 @@ fn short_string(felt: &Felt) -> String {
             _ => unreachable!("chunks of two"),
         })
         .collect()
+}
+
+#[test]
+fn rejection_status_uses_an_empty_class_for_zero() {
+    assert_eq!(short_string(&Felt::ZERO), "");
+    assert_eq!(short_string(&Felt::from_u64(0x424144)), "BAD");
 }

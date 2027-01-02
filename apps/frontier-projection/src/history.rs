@@ -368,6 +368,22 @@ fn failed(error: tokio_postgres::Error) -> String {
 }
 
 impl History {
+    #[cfg(test)]
+    pub async fn unwritten(url: &str) -> Result<Self, String> {
+        Ok(Self {
+            chain: "0x1".into(),
+            world: String::new(),
+            database_url: url.into(),
+            story_models: Vec::new(),
+            restored_time: None,
+            writer: Writer::connect(url).await?,
+            reader: Database::connect(url).await?,
+            activity: Default::default(),
+            frozen: Default::default(),
+            freezing: Default::default(),
+        })
+    }
+
     pub async fn connect(database_url: &str, chain: &str, world: &str, story_models: Vec<String>) -> Result<History, String> {
         let writer = Writer::connect(database_url).await?;
         let client = writer.lock().await.map_err(failed)?;
@@ -478,7 +494,7 @@ impl History {
 
     pub async fn record(&self, tx: &tokio_postgres::Transaction<'_>, batch: &Batch, closing: &DayClosing) -> Result<(), String> {
         let events = stored_events(batch.transactions.iter().flat_map(|tx| &tx.events).map(|event| event.decoded.as_ref()))?;
-        let days = closing_ranks(self, &batch.registry, closing, batch.block, &events).await?;
+        let days = closing_ranks(self, tx, &batch.registry, closing, batch.block, &events).await?;
         self.append(tx, &events, &days, batch).await
     }
 
@@ -500,13 +516,16 @@ impl History {
     }
 
     pub async fn frontier_history(&self, game: u32, through_block: u64) -> Result<Vec<Value>, String> {
+        let client = self.reader.client().await.map_err(failed)?;
+        self.reward_events(&*client, game, through_block).await
+    }
+
+    pub async fn reward_events(&self, client: &impl tokio_postgres::GenericClient, game: u32, through_block: u64) -> Result<Vec<Value>, String> {
         let complete = self.progress(false).await?;
         if complete.is_none_or(|complete| complete < through_block) {
             return Err("Frontier history is incomplete".into());
         }
-        let rows = self
-            .reader
-            .query(
+        let rows = client.query(
                 "SELECT json_build_object(
                    'block_number', block_number::integer, 'transaction_index', transaction_index, 'event_index', event_index,
                    'game_id', game_id::text, 'model', model, 'transaction_hash', transaction_hash, 'value', value
