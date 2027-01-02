@@ -10,7 +10,7 @@ name = "herald"
 path = "src/main.rs"
 
 [dependencies]
-herald = { git = "https://github.com/djizus/athanor.git", rev = "fd92a2f674900f913cfefd6c1c435a88ce1989c8" }
+herald = { git = "https://github.com/djizus/athanor.git", rev = "5625ffbfc73374f99ea72d0ee78909672ca05213" }
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "json", "query"] }
 flate2 = "1"
 form_urlencoded = "1"

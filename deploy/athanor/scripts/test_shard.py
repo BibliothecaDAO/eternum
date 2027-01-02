@@ -564,6 +564,15 @@ class PackageStartTest(unittest.TestCase):
         herald = shard.read_private_environment(self.published("HERALD_CONFIG", "herald.env"))
         self.assertIn(":restored-password@", herald["DATABASE_URL"])
 
+    def test_core_host_reaches_herald_only_while_configured(self):
+        for host in ("core.test", ""):
+            prepare = deployed_compose(environment={"CORE_HOST": host})["services"]["prepare"]
+            self.start(CORE_HOST=prepare["environment"]["CORE_HOST"])
+            herald = shard.read_private_environment(self.published("HERALD_CONFIG", "herald.env"))
+            self.assertEqual(herald.get("CORE_HOST"), host or None)
+        with self.assertRaisesRegex(ValueError, "CORE_HOST"):
+            self.start(CORE_HOST="core.test;exit")
+
     def test_publishing_frontier_keeps_other_games_on_the_same_listener(self):
         self.start()
         self.assertEqual(shard.read_private_environment(self.published("HERALD_CONFIG", "herald.env"))["ATHANOR_RELEASE_FILE"],
@@ -574,6 +583,7 @@ class PackageStartTest(unittest.TestCase):
         self.package.publish_world()
         self.package.publish_world()
         games["frontier"] = {"slug": "frontier", "status": "deployed", "target": "games", "chainId": "0x3", "address": "0x4"}
+        self.assertEqual(json.loads((self.data / "athanor-release.json").read_text()), games)
         self.assertEqual(json.loads(self.published("PUBLIC", "athanor-release.json").read_text()), games)
 
     def test_operational_settings_change_on_restart_and_identity_never_does(self):

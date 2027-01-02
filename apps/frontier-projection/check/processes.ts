@@ -232,7 +232,7 @@ export function startHerald(
   phase: string,
   { rpcUrl, manifestPath, databaseUrl }: World,
   { port, directory }: Seat = handoverSeat(),
-  deployment?: { address: string; zkube?: string },
+  deployment?: { address: string; zkube?: string; coreHost?: string },
 ) {
   manifests.set(databaseUrl, manifestPath);
   const log = join(out, `${phase}.log`);
@@ -263,6 +263,7 @@ export function startHerald(
     cwd: root,
     env: {
       ...process.env,
+      CORE_HOST: deployment?.coreHost ?? "",
       NODE_RPC_URL: rpcUrl,
       POLL_INTERVAL_MS: "10",
       ATHANOR_RELEASE_FILE: releasePath,

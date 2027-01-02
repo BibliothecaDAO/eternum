@@ -158,7 +158,11 @@ def prepare_runtime_files(directory, environment):
             "POSTGRES_USER": "herald", "POSTGRES_DB": "herald", "POSTGRES_PASSWORD": secrets.token_hex(24),
         })
     password = read_private_environment(database)["POSTGRES_PASSWORD"]
+    core_host = environment.get("CORE_HOST", "").strip()
+    if core_host and not re.fullmatch(r"[a-zA-Z0-9.:-]+", core_host):
+        raise ValueError("CORE_HOST must be a hostname")
     write_private_environment(directory / "herald.env", {
+        **({"CORE_HOST": core_host} if core_host else {}),
         "PORT": "3003", "NODE_RPC_URL": "http://madara:9944/rpc/v0_10_2",
         "HERALD_PUBLIC_RPC_URL": environment["HERALD_PUBLIC_RPC_URL"],
         "NATIVE_WORLD_MANIFEST": "/config/native-world.json",

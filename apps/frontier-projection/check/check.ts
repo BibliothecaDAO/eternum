@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { gzipSync } from "node:zlib";
 import { readRecording, startFakeMadara, type RecordedBlock } from "./fake-madara";
 import { releaseRulesChain } from "./release-rules";
 import { FRONTIER_PATHS, FRONTIER_PLAYER_REVIEW, FRONTIER_REVIEW_PATHS, frontierChain, streamClose } from "./frontier";
@@ -572,7 +573,23 @@ function loadedLine(herald: Herald): { checkpointBlock: number; decoded_events: 
 async function growthPhase(last: number, world: World, fake: Node): Promise<string[]> {
   fake.setHead(last);
   const before = await savedCheckpoint(world.databaseUrl, last);
-  const herald = startHerald("growth", { ...world, manifestPath: grownWorld() });
+  const grown = { ...world, manifestPath: grownWorld() };
+  const differences = await restartGrownWorld("growth", last, grown, before);
+  const sql = openDatabase(world.databaseUrl);
+  try {
+    const payload = gzipSync(JSON.stringify(before));
+    await sql`DELETE FROM herald_fold_rows WHERE world_address = ${before.world_address}`;
+    const updated = await sql`UPDATE herald_fold_checkpoints SET payload = ${payload}
+      WHERE world_address = ${before.world_address} AND confirmed_block = ${last} RETURNING chain`;
+    if (updated.length !== 1) throw new Error("Missing Frontier checkpoint for legacy restart");
+  } finally {
+    await sql.close();
+  }
+  return [...differences, ...(await restartGrownWorld("growth-v2", last, grown, before))];
+}
+
+async function restartGrownWorld(phase: string, last: number, world: World, before: Checkpoint) {
+  const herald = startHerald(phase, world);
   try {
     const readyMs = await herald.untilConfirmed(last);
     const { checkpointBlock, decoded_events: replayed } = loadedLine(herald);
@@ -582,7 +599,7 @@ async function growthPhase(last: number, world: World, fake: Node): Promise<stri
     const held = heldRows(before);
     const rows = [...held.values()].reduce((sum, kept) => sum + kept.length, 0);
     console.log(
-      `growth: a checkpoint of schema ${before.native_schema_identity.slice(0, 8)} restarted on ${after.native_schema_identity.slice(0, 8)} with ${added} models added: ready in ${readyMs} ms, ${rows} rows, ${replayed} events replayed from block ${checkpointBlock}`,
+      `${phase}: a checkpoint of schema ${before.native_schema_identity.slice(0, 8)} restarted on ${after.native_schema_identity.slice(0, 8)} with ${added} models added: ready in ${readyMs} ms, ${rows} rows, ${replayed} events replayed from block ${checkpointBlock}`,
     );
     return [
       ...(added > 0 ? [] : ["growth: the schema added no model, so the phase proves nothing"]),

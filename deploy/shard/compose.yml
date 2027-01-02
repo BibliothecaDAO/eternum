@@ -35,6 +35,7 @@ x-init: &init
     L2_GAS_BOUND: ${L2_GAS_BOUND:?Set the fixed play gas bound}
     LAUNCHER_PUBLIC_KEY: ${LAUNCHER_PUBLIC_KEY:?Set the launch service public key}
     RELAY_PUBLIC_KEY: ${RELAY_PUBLIC_KEY:?Set the relay public key}
+    CORE_HOST: ${CORE_HOST:-}
     TRUSTED_PROXY: ${TRUSTED_PROXY:-}
     BIND_ADDRESS: ${BIND_ADDRESS:-127.0.0.1}
     HOST_UID: ${HOST_UID:?Set HOST_UID to the host user that owns data/ (id -u)}

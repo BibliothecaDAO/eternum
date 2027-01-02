@@ -173,6 +173,8 @@ function deployerAccepts(heraldUrl: string, chainId: string) {
   return check.exitCode === 0 ? "accepted" : check.stderr.toString().trim().split("\n").at(-1);
 }
 
+const coreHost = "core.test";
+
 async function bothGames(postgres: Postgres) {
   const document = chainDocument();
   const manifestPath = join(out, "both-worlds.json");
@@ -199,19 +201,21 @@ async function bothGames(postgres: Postgres) {
   const databaseUrl = await postgres.database("herald_both");
   const herald = startHerald("both", { rpcUrl: fake.url, manifestPath, databaseUrl }, undefined, {
     address: CHAIN_WORLD,
+    coreHost,
     zkube,
   });
   try {
     await herald.untilConfirmed(first);
     type Profiles = { block: number; models: { PlayerProfile: [[string, { next_run_id: string }]] } };
-    const get = async <T>(path: string): Promise<T> => {
-      const response = await fetch(herald.base + path);
+    const get = async <T>(path: string, host = "frontier.test"): Promise<T> => {
+      const response = await fetch(herald.base + path, { headers: { host } });
       strictEqual(response.status, 200, path);
       return (await response.json()) as T;
     };
     const manifest = await get<{ games: { frontier: { address: string }; zkube: { address: string } } }>(
       "/v1/manifest",
     );
+    deepStrictEqual(await get("/manifest", coreHost), manifest);
     strictEqual(manifest.games.frontier.address, CHAIN_WORLD);
     strictEqual(manifest.games.zkube.address, zkube);
     strictEqual(
@@ -220,6 +224,7 @@ async function bothGames(postgres: Postgres) {
       "0x1",
     );
     const snapshot = await get<Profiles>("/v1/games/zkube/snapshot");
+    deepStrictEqual(await get("/games/zkube/snapshot", coreHost), snapshot);
     strictEqual(snapshot.block, first);
     strictEqual(snapshot.models.PlayerProfile[0][1].next_run_id, "0x1");
     const socket = new WebSocket(
@@ -278,10 +283,14 @@ async function deployerReads(postgres: Postgres) {
   const databaseUrl = await postgres.database("herald_deployment");
   const herald = startHerald("deployment", { rpcUrl: fake.url, manifestPath, databaseUrl }, undefined, {
     address: CHAIN_WORLD,
+    coreHost,
   });
   strictEqual(deployerAccepts(herald.base, chainId), "accepted");
   strictEqual(deployerAccepts(herald.base, "OTHER"), "RuntimeError: Herald serves a different shard identity");
   strictEqual(await servedStatus(`${herald.base}/games`), 503);
+  const pending = await fetch(`${herald.base}/manifest`, { headers: { host: `${coreHost.toUpperCase()}:8081` } });
+  strictEqual(pending.status, 503);
+  deepStrictEqual(await pending.json(), { status: "pending_deployment" });
 
   writeFileSync(`${manifestPath}.tmp`, JSON.stringify(document));
   renameSync(`${manifestPath}.tmp`, manifestPath);

@@ -42,6 +42,11 @@ starts with no other serving.
 
 ## Client endpoints
 
+Set the optional `CORE_HOST` in the Compose environment and preserve the Host header at ingress to serve Core routes
+without the `/v1` prefix on that hostname. While deployment is pending that host returns 503, including for `/manifest`.
+Other hosts keep Frontier routes. Run `bash apps/frontier-projection/check/run.sh answers` with the pinned recording to
+verify both current and gzip v2 checkpoint upgrades against the manifest's retained schemas.
+
 The same listener serves `/v1/manifest`, `/v1/games/{slug}/snapshot` and `/v1/stream`. For example, subscribe to
 `/v1/stream?slug=zkube&model=PlayerProfile&gameId=0` for zKube profiles. Run
 `bun apps/frontier-projection/check/readers.ts` after the release build to exercise both games from one receipt.

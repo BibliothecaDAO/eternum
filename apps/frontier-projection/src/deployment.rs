@@ -1,4 +1,5 @@
-use axum::http::{HeaderValue, Method, Uri, header};
+use axum::extract::Request;
+use axum::http::{HeaderValue, Method, header};
 use axum::response::Response;
 use serde_json::json;
 use std::time::Duration;
@@ -24,15 +25,19 @@ pub async fn deployed_document(path: &str, port: u16, rpc_url: &str) -> Result<S
 }
 
 async fn serve_identity(listener: TcpListener, identity: String) -> Result<(), String> {
-    let app = axum::Router::new().fallback(move |method: Method, uri: Uri| {
-        let answer = pending_answer(&method, uri.path(), &identity);
+    let core_host = std::env::var("CORE_HOST").ok();
+    let app = axum::Router::new().fallback(move |request: Request| {
+        let answer = pending_answer(&request, core_host.as_deref(), &identity);
         async move { answer }
     });
     axum::serve(listener, app).await.map_err(|error| error.to_string())
 }
 
-fn pending_answer(method: &Method, path: &str, identity: &str) -> Response {
-    let mut answer = if method == Method::GET && path == "/manifest" {
+fn pending_answer(request: &Request, core_host: Option<&str>, identity: &str) -> Response {
+    let mut answer = if request.method() == Method::GET
+        && request.uri().path() == "/manifest"
+        && !herald::matches_core_host(request, core_host)
+    {
         http::body(200, identity.to_string(), None)
     } else {
         http::answer_json(503, json!({ "status": "pending_deployment" }))
