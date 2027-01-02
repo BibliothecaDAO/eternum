@@ -9,7 +9,6 @@ const PLAYED = {
   SCHOLAR: 4,
   FIGHTER: 34,
   WELL_FINDER: 40,
-  SLAYER: 1,
   EXPLORER: 11,
 } as const satisfies Partial<Record<AchievementName, number>>;
 const QUESTS_DONE = 7;

@@ -566,7 +566,9 @@ component tests.
 
 The race board opens from Season, or by selecting a fixed Faction hyperstructure in the Deep. It reads heights, Glory,
 the Boon bars and the winner from native facts. `--steps lab-race` exercises the production board on a scoped snapshot,
-recording standings and member screenshots on desktop and phone. After a finish the match leaves for its victory place:
+recording standings and member screenshots on desktop and phone. The live board and the launcher's Season page show the
+time left and the leader's required Progress per minute. Open Achievements with `--steps lab-achievements` to see the
+Glory pool entry condition until the first Veil Boss win. After a finish the match leaves for its victory place:
 `--steps lab-race-finished` and `--steps lab-race-expired` check them. Their lab snapshots are `/lab/game?scenario=race`
 and `race-finished`. Contract payment, bane and finish behavior is checked by the native lifecycle suite; the lab
 fixtures prove its presentation.
@@ -769,7 +771,8 @@ A new player's first lessons: `/lab/game?scenario=first-ten`. A lesson leaves th
 runs or Victory plays (`usePicked`). On mobile the tutorial and quest also step aside while a sheet, drawer or the
 Layers menu is open. Closing it restores the tracker. `lab-first-ten` plays them in order on a laptop and a phone, at
 every landing: Barracks, Deploy, the first enemy, the first win, the quest, the Spire and the Veil's boss, going on with
-the same army after its win as a player does.
+the same army after its win as a player does. Select a building at Settlement to see how much Labor the City upgrade
+will still need after construction.
 
 The Veil's boss: `/lab/game?scenario=veil-boss` stands the day's boss, worn down by earlier fights, beside the realm's
 army in the Veil. `lab-veil-boss` opens it, checks its name and troops, attacks it from its card, checks the army's

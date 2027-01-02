@@ -343,7 +343,7 @@ async function buildAndWatchTheSheet({ browser, extraScreenshot }) {
   browser.click(wordAt("opening.start"));
   await readUntil(() => browser.read('!!document.querySelector("[data-tutorial-action]")'), Boolean, LESSON_WAIT_MS);
   extraScreenshot("instruction");
-  const { offers: _, ...built } = await buildOnAnOpenPlot({ browser }, BARRACKS);
+  const { offers: _, ...built } = await buildOnAnOpenPlot({ browser, extraScreenshot }, BARRACKS);
   const lesson = await lessonIs(browser, "barracks", "completed");
   const buildings = browser.read(BUILT_CATEGORIES);
   const sheetAfter = await readUntil(() => browser.read(SHEET_NAME), Boolean, QUIET_MS);

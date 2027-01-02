@@ -937,14 +937,19 @@ export const SHEET_WAIT_MS = 3_000;
 
 const SHEET_BUTTONS = `JSON.stringify([...document.querySelectorAll("[data-kit-sheet] button")].map((button) => button.textContent.trim()))`;
 
-export async function buildOnAnOpenPlot({ browser }, building, candidates) {
+export async function buildOnAnOpenPlot({ browser, extraScreenshot }, building, candidates) {
   const { tapped, plot } = await openTheBuildSheet(browser, candidates);
   if (!plot) return { tapped };
   const offers = browser.read(SHEET_BUTTONS);
   const choice = await wheelIntoView(browser, building ? `[data-build-card="${building}"]` : "[data-build-card]");
   if (!choice) throw new Error(`No ${building ?? "building"} in the Build sheet`);
   browser.tap(choice.offset);
-  browser.click("Build");
+  if (
+    !(await readUntil(() => browser.read('!!document.querySelector("[data-build-placing]")'), Boolean, SHEET_WAIT_MS))
+  )
+    throw new Error("The building preview did not open");
+  extraScreenshot?.("build-preview");
+  browser.click(wordAt("build"));
   return { tapped, offers, plot, region: tileRegion(plot) };
 }
 

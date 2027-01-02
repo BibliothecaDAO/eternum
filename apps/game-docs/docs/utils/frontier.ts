@@ -726,7 +726,7 @@ export const FRONTIER = {
     troops: n(config.startingResources.find((r: { resource: number }) => r.resource === KNIGHT).amount),
     wheat: n(config.startingResources.find((r: { resource: number }) => r.resource === WHEAT).amount),
     labor: n(config.startingResources.find((r: { resource: number }) => r.resource === LABOR).amount),
-    firstMinuteSummary: `any ${n(affordable)} different buildings from ${listAnd(starterBuildings.map(({ name }) => name))} at ${n(firstCost)} Labor each`,
+    firstMinuteSummary: `any ${n(affordable)} different buildings from ${listAnd(starterBuildings.map(({ name }) => name))} at ${n(firstCost)} Labor each. Save Labor for ${rankName(1)} or hunt on the ${sharedWords.layerNames[0]} to make up the difference. The build preview shows how much you will still need`,
     castleLevels: Array.from({ length: config.realmMaxLevel }, (_, level) => castleLevelLabel(level)),
     castleLevelInline: Array.from({ length: config.realmMaxLevel }, (_, level) => castleLevelInline(level)),
     ranks: Array.from({ length: config.realmMaxLevel }, (_, level) => rankName(level)).join(" / "),
