@@ -150,7 +150,19 @@ async function servedOnPastTheFault(herald: Herald, setHead: (block: number) => 
   return differences;
 }
 
+async function storyProgress(base: string) {
+  const response = await fetch(`${base}/history/story-events?after=${READ}:0:0`);
+  const page = await response.json();
+  return [
+    response.status,
+    page.complete_through_block,
+    page.next_cursor.block,
+    page.items.map((item: { block_number: number }) => item.block_number).join(","),
+  ].join("/");
+}
+
 const stillStopped = async (base: string): Promise<Expected[]> => [
+  ["global story cursor before recovery", await storyProgress(base), `200/${READ}/${READ}/`],
   ["health after a restart that still cannot read it", await stoppedGames(base), `200 game ${BLITZ} at ${BROKEN}`],
   ["the Frontier game's glory after that restart", await gloryIn(base), "5"],
 ];
@@ -164,6 +176,7 @@ async function recoveredRanks(base: string) {
 }
 
 const caughtUp = async (base: string): Promise<Expected[]> => [
+  ["global stories after recovery", await storyProgress(base), `200/${UNSAVED}/${UNSAVED}/${BROKEN},${UNSAVED}`],
   ["health after a handover to one that can read it", await stoppedGames(base), "200 none"],
   ["the Frontier game's glory after the recovery", await gloryIn(base), "6"],
   ["day closed during stopped-game replay", await recoveredRanks(base), `200 ${BLITZ} 0 ${LAST} []`],

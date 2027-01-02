@@ -45,6 +45,7 @@ struct Staged {
 
 #[derive(Default)]
 struct Waiting {
+    committed: Option<World>,
     blocks: Vec<Delivery>,
     outcomes: Vec<Outcome>,
     head: Option<(u64, i64)>,
@@ -123,6 +124,13 @@ impl Waiting {
     }
 
     fn flush(&mut self, shared: &Shared, hub: &mut Hub) {
+        let Some(world) = self.committed.take() else {
+            return;
+        };
+        shared.publish(&world);
+        for (game, stop) in world.fold.stops() {
+            hub.end_game(*game, &stop.error);
+        }
         let mut blocks = std::mem::take(&mut self.blocks);
         Self::coalesce(&mut blocks);
         for block in blocks {
@@ -136,6 +144,10 @@ impl Waiting {
             );
         }
         shared.publish_outcomes(hub, std::mem::take(&mut self.outcomes));
+        self.head = world
+            .confirmed_timestamp
+            .map(|timestamp| (world.confirmed_block, timestamp));
+        shared.heads.send_replace(world.confirmed_block);
     }
 }
 
@@ -183,7 +195,12 @@ impl Frontier {
     }
 
     fn before(&self, batch: &Batch) -> Result<World, String> {
-        let mut before = self.shared.head().world.clone();
+        let mut before = self
+            .waiting
+            .lock()
+            .committed
+            .clone()
+            .unwrap_or_else(|| self.shared.head().world.clone());
         if let Some(game) = batch.replaying {
             let stop = before
                 .fold
@@ -213,11 +230,7 @@ impl Frontier {
             derived = world.fold.update(batch, &self.shared.definitions)?;
             world.confirmed_block = batch.block;
             world.confirmed_timestamp = Some(timestamp);
-            let shown = if self.waiting.lock().blocks.is_empty() {
-                world.overlay.fold
-            } else {
-                world.overlay.shown
-            };
+            let shown = self.shared.head().world.overlay.fold.clone();
             world.overlay = Overlay::new(&world.fold);
             world.overlay.shown = shown;
             world.overlay.block = Some(batch.block + 1);
@@ -363,26 +376,20 @@ impl Frontier {
         }
         staged.world.overlay.transactions = stream.overlay_transactions().to_vec();
         let mut hub = shared.hub.lock();
+        let mut waiting = self.waiting.lock();
         staged.phases.time(Phase::Publish, || {
-            let previous_clock = shared.head().world.clock;
-            shared.publish(&staged.world);
-            for (game, stop) in staged.world.fold.stops() {
-                hub.end_game(*game, &stop.error);
-            }
             if batch.confirmed {
-                let mut waiting = self.waiting.lock();
-                if !hub.streamed_games().is_empty() {
+                waiting.committed = Some(staged.world);
+                if shared.head().ready {
                     waiting.append(batch, staged.derived, staged.outcomes);
                 }
-                if batch.block < batch.poll_target {
-                    return;
+                if batch.block >= batch.poll_target {
+                    waiting.flush(shared, &mut hub);
                 }
-                waiting.flush(shared, &mut hub);
-                waiting.head = staged
-                    .world
-                    .confirmed_timestamp
-                    .map(|timestamp| (batch.block, timestamp));
             } else {
+                waiting.flush(shared, &mut hub);
+                let previous_clock = shared.head().world.clock;
+                shared.publish(&staged.world);
                 shared.broadcast(
                     &mut hub,
                     staged.derived,
@@ -393,18 +400,12 @@ impl Frontier {
                 );
                 shared.publish_outcomes(&mut hub, staged.outcomes);
                 self.publish_plays(&mut hub, batch, staged.received);
-            }
-            if !batch.confirmed && staged.world.clock > previous_clock {
-                shared.publish_heads(
-                    &mut hub,
-                    batch.block,
-                    batch.timestamp.expect("validated timestamp") as i64,
-                    !batch.confirmed,
-                );
+                if staged.world.clock > previous_clock {
+                    shared.publish_heads(&mut hub, batch.block, staged.world.clock, true);
+                }
             }
         });
         if batch.confirmed {
-            shared.heads.send_replace(batch.block);
             shared.latency.record_head(&staged.phases, 0);
         } else {
             shared.latency.record_receipt(staged.received.elapsed());

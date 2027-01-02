@@ -493,7 +493,10 @@ impl History {
     }
 
     pub async fn record(&self, tx: &tokio_postgres::Transaction<'_>, batch: &Batch, closing: &DayClosing) -> Result<(), String> {
-        let events = stored_events(batch.transactions.iter().flat_map(|tx| &tx.events).map(|event| event.decoded.as_ref()))?;
+        let decoded = batch.transactions.iter().flat_map(|tx| &tx.events).map(|event| event.decoded.as_ref());
+        let events = stored_events(decoded.filter(|event| {
+            event.game(&batch.registry).is_none_or(|game| !batch.stopped_games().contains_key(&game))
+        }))?;
         let days = closing_ranks(self, tx, &batch.registry, closing, batch.block, &events).await?;
         self.append(tx, &events, &days, batch).await
     }
@@ -710,8 +713,8 @@ impl History {
         self.story_models.iter().filter(|model| *model != STORY_EVENT).cloned().collect()
     }
 
-    pub async fn story_page(&self, after: Option<Cursor>, limit: i64) -> Result<Value, String> {
-        let head = self.progress(false).await?.ok_or("Story history has no complete head")?;
+    pub async fn story_page(&self, after: Option<Cursor>, limit: i64, published: u64) -> Result<Value, String> {
+        let head = self.progress(false).await?.ok_or("Story history has no complete head")?.min(published);
         let mut page = json!({
             "chain": self.chain,
             "world_address": self.world,

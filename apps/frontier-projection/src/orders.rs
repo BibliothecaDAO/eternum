@@ -1451,6 +1451,47 @@ fn a_play_the_node_never_puts_in_a_block_does_not_stay_in_the_rows() {
 }
 
 #[tokio::test]
+async fn joining_between_confirmations_sees_the_same_rows_as_existing_followers() {
+    let table = table().await;
+    let mut order = Order::new(&table, 0, Walk { jumps: false, forgets: false });
+    for _ in 0..STEPS {
+        order.come_and_go();
+    }
+    order.check().unwrap();
+    let selection = &order.watchers.last().unwrap().selection.clone();
+    let before = fresh_rows(&table.shared, selection).unwrap();
+    let name = game_row("HomeAspect", &[HOMES[STANDING_HOMES]]);
+    let set = Written::Row(members(json!({ "aspect": TABLES.aspects[0] })));
+    let block = |number, written| Mined {
+        number,
+        timestamp: START + number,
+        plays: vec![Rc::new(Play { hash: Felt::from_u64(number).hex(), block: number, writes: vec![Write { name: name.clone(), written }] })],
+    };
+    let through = FIRST_BLOCK + 2;
+    order.deliver(block(through - 1, set).block(order.registry(), "ACCEPTED_ON_L2"), through);
+    assert_eq!(table.shared.head().world.confirmed_block, FIRST_BLOCK);
+    let (sender, mut subscriber) = mpsc::channel(1000);
+    {
+        let view = table.shared.head();
+        let view = table.shared.view(&view);
+        let mut hub = table.shared.hub.lock();
+        let ticket = hub.begin_capture(selection);
+        let captured = Captured::new(selection, &view).unwrap();
+        hub.attach(ticket, selection, captured, sender, &view).unwrap();
+    }
+    order.deliver(block(through, Written::Nothing).block(order.registry(), "ACCEPTED_ON_L2"), through);
+    order.check().unwrap();
+    let mut received = Rows::new();
+    while let Ok(message) = subscriber.try_recv() {
+        let Outgoing::Text(text) = message else { panic!("subscriber disconnected") };
+        hold(&mut received, &mut Vec::new(), &text.text());
+    }
+    assert_eq!(table.shared.head().world.confirmed_block, through);
+    assert_eq!(received, before);
+    assert_eq!(received, fresh_rows(&table.shared, selection).unwrap());
+}
+
+#[tokio::test]
 async fn an_omitted_play_is_retracted_when_two_confirmations_arrive_together() {
     let table = table().await;
     let mut order = Order::new(&table, 0, Walk { jumps: false, forgets: true });

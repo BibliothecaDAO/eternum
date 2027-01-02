@@ -147,7 +147,13 @@ async fn stories(shared: &Shared, query: &HashMap<String, String>) -> Response {
     let Some(limit) = page_value(query, "limit", TABLES.limits.history_default, TABLES.limits.history) else {
         return error(400, "invalid_story_cursor");
     };
-    match shared.history.story_page(after, limit).await {
+    let head = shared.head();
+    let mut through = head.world.confirmed_block;
+    for stop in head.world.fold.stops().values() {
+        let Some(last) = stop.block.checked_sub(1) else { return error(503, "story_history_unavailable") };
+        through = through.min(last);
+    }
+    match shared.history.story_page(after, limit, through).await {
         Ok(page) => answer_json(200, page),
         Err(_) => error(503, "story_history_unavailable"),
     }
