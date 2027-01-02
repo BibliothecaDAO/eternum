@@ -261,7 +261,7 @@
     "games": "ContractAddress",
     "realms_id": "felt252"
   },
-  "Last registered release": 79,
+  "Last registered release": 81,
   "Schemas run": [
     "e2570a7dfe3fac253dd026db514eb897f9a488c12dfa275455dc2050a41dec45",
     "05a30ce0d00bb190e03b4074cde5cfc5c0d45b3b8f9cae31c94655b1d43ecf97",
@@ -269,6 +269,7 @@
     "764ea67a2a5404dd8032f12d0300df4f3efe72422fafe541063727c336ec9c63",
     "a99bafc99ae0a8925abb88eae7b9fdbd538a23c2428ed9a8d2447a6a0adb86ce",
     "60193cc1cef810ca7ce53746094be3a3c0d7975b7473aa984d668f3262cc6b1c",
-    "1411a81e3e7e2b03d51cc319ee336686fce7b19d67a193db54259ac4925c540c"
+    "1411a81e3e7e2b03d51cc319ee336686fce7b19d67a193db54259ac4925c540c",
+    "dfe823b3a71fd4478de30266db4bfd27ba6a1052c49f604a98aaca912127be3d"
   ]
 }
