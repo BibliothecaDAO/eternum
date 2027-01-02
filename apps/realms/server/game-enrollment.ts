@@ -1,5 +1,6 @@
 import { gameRpId, type GameLogin } from "@realms-world/identity";
 import { realmsAccountAddress, type DeviceChange } from "@realms-world/identity/account";
+import type { gameSubmission } from "./game-submission";
 import type { IdentityEnv } from "./env";
 
 export const operatorRelease = {
@@ -28,7 +29,7 @@ export interface GameOperator {
   inspect(owner: string, device: string): Promise<DeviceState | null>;
   deploy(owner: string): Promise<void>;
   change(owner: string, change: DeviceChange): Promise<string>;
-  settled(hash: string): Promise<boolean>;
+  submissionStatus(hash: string): ReturnType<typeof gameSubmission>;
 }
 interface Job {
   id: string;
@@ -76,15 +77,13 @@ export async function reconcileDevice(env: IdentityEnv, id: string): Promise<Gam
   }
 }
 
+export const accountPins = ["chainId", "registryAddress", "accountClass"] as const;
+
 function matchesDeviceRelease(job: Job, release: typeof operatorRelease) {
   if (job.release === JSON.stringify(release)) return true;
   if (job.state !== "removing") return false;
   const previous = JSON.parse(job.release);
-  return (
-    previous.chainId === release.chainId &&
-    previous.registryAddress === release.registryAddress &&
-    previous.accountClass === release.accountClass
-  );
+  return accountPins.every((pin) => previous[pin] === release[pin]);
 }
 
 async function applyDevice(db: D1Database, operator: GameOperator, job: Job, token: string, login: GameLogin) {
@@ -102,7 +101,12 @@ async function applyDevice(db: D1Database, operator: GameOperator, job: Job, tok
       .run();
     if (result.meta.changes !== 1) throw new RevokedDevice();
   };
-  if (job.submission && !(await operator.settled(job.submission))) throw new Error("pending");
+  const settle = async (hash: string, approval: number | null) => {
+    const status = await operator.submissionStatus(hash);
+    if (status === "pending") throw new Error("pending");
+    if (status === "failed") await save(job.state, null, approval);
+  };
+  if (job.submission) await settle(job.submission, job.approval);
   const inspect = () => operator.inspect(realmsId, job.device);
   let current = await inspect();
   if (!current && !removing && job.state !== "active") {
@@ -131,7 +135,7 @@ async function applyDevice(db: D1Database, operator: GameOperator, job: Job, tok
     action: removing ? "REVOKE" : "ADD",
   });
   await save(job.state, hash, counter);
-  if (!(await operator.settled(hash))) throw new Error("pending");
+  await settle(hash, counter);
   const confirmed = await inspect();
   if (!confirmed || confirmed.counter < counter || confirmed.active === removing)
     throw new Error("device_change_unconfirmed");

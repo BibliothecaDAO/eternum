@@ -2,6 +2,7 @@ import { WorkerEntrypoint } from "cloudflare:workers";
 import { deviceChangeHash, realmsAccountAddress, type DeviceChange } from "@realms-world/identity/account";
 import { Account, ec, hash, num, RpcError, RpcProvider } from "starknet";
 import { operatorRelease as release, type GameOperator } from "./game-enrollment";
+import { gameSubmission } from "./game-submission";
 
 interface Secrets {
   GAME_OPERATOR_RPC_URL: string;
@@ -97,15 +98,8 @@ export default class RegistryOperator extends WorkerEntrypoint<Secrets> implemen
     return result.transaction_hash;
   }
 
-  async settled(hash: string) {
-    const receipt = await provider(this.env.GAME_OPERATOR_RPC_URL).waitForTransaction(hash, {
-      retries: 5,
-      retryInterval: 1000,
-      errorStates: [],
-    });
-    return (
-      "finality_status" in receipt &&
-      (receipt.finality_status === "ACCEPTED_ON_L2" || receipt.finality_status === "ACCEPTED_ON_L1")
-    );
+  submissionStatus(hash: string) {
+    const node = provider(this.env.GAME_OPERATOR_RPC_URL);
+    return gameSubmission(() => node.getTransactionStatus(hash));
   }
 }

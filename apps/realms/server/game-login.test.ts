@@ -1,7 +1,7 @@
 import { generateKeyPairSync, sign, createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { expect, it, vi } from "vitest";
-import { ec } from "starknet";
+import { ec, RpcError } from "starknet";
 import { gameRpId, type GameChallenge } from "@realms-world/identity";
 import { realmsAccountAddress, type DeviceChange } from "@realms-world/identity/account";
 import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
@@ -9,6 +9,7 @@ import { revokeGameAccess } from "./game-access";
 import type { IdentityEnv } from "./env";
 import { operatorRelease as release, resumeGameDevices } from "./game-enrollment";
 import { fixtureCose } from "./game-passkey-fixture";
+import { gameSubmission } from "./game-submission";
 import { gameLogin } from "./game-login";
 
 const { gameSlug, registryAddress, origin, accountClass, target, chainId } = release;
@@ -61,7 +62,7 @@ async function setup() {
       deployed = true;
     },
     change,
-    settled: vi.fn(async () => true),
+    submissionStatus: vi.fn<(hash: string) => ReturnType<typeof gameSubmission>>().mockResolvedValue("accepted"),
   };
   const env = {
     BASE_URL,
@@ -165,7 +166,7 @@ it("refuses stale releases and expired challenges", async () => {
 
 it("reconciles an interrupted receipt before retrying and revokes after recovery", async () => {
   const { DB, env, operator, devices, submit, challenge } = await setup();
-  operator.settled.mockResolvedValueOnce(false);
+  operator.submissionStatus.mockResolvedValueOnce("pending");
   expect((await submit((await challenge())())).status).toBe(503);
   await resumeGameDevices(env);
   expect((await submit((await challenge())())).status).toBe(200);
@@ -189,4 +190,118 @@ it("rereads a contended counter and refuses the ninth device without eviction", 
   for (let n = 2; n <= 8; n++) expect((await submit((await challenge(n))())).status).toBe(200);
   expect((await submit((await challenge(9))())).status).toBe(409);
   expect([...devices]).toEqual(Array.from({ length: 8 }, (_, i) => key(i + 1)));
+});
+
+async function checkSubmission(read: Parameters<typeof gameSubmission>[0]) {
+  vi.useFakeTimers();
+  try {
+    const status = gameSubmission(read);
+    await vi.runAllTimersAsync();
+    return await status;
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
+const missing = new RpcError({ code: 29, message: "Transaction hash not found" }, "starknet_getTransactionStatus", []);
+
+it.each(["RECEIVED", "PRE_CONFIRMED"])(
+  "retains a %s transaction across intermittent misses",
+  async (finality_status) => {
+    const read = vi.fn().mockResolvedValueOnce({ finality_status }).mockRejectedValue(missing);
+    expect(await checkSubmission(read)).toBe("pending");
+    expect(read).toHaveBeenCalledTimes(5);
+  },
+);
+
+it.each(["REJECTED", "REVERTED", "TXN_HASH_NOT_FOUND"])(
+  "retries a %s add and resumes a failed revoke",
+  async (failure) => {
+    const read = vi.fn(async () => {
+      if (failure === "TXN_HASH_NOT_FOUND") throw missing;
+      if (failure === "REVERTED") return { finality_status: "ACCEPTED_ON_L2", execution_status: failure };
+      return { finality_status: failure };
+    });
+    const status = await checkSubmission(read);
+    expect(status).toBe("failed");
+    expect(read).toHaveBeenCalledTimes(failure === "TXN_HASH_NOT_FOUND" ? 5 : 1);
+    const { DB, env, operator, submit, challenge, devices } = await setup();
+    const job = () => DB.prepare("SELECT state,submission FROM game_devices").first();
+    const interrupt = () => {
+      operator.change.mockResolvedValueOnce("0x99");
+      operator.submissionStatus.mockResolvedValueOnce("pending").mockResolvedValueOnce(status);
+    };
+    interrupt();
+    expect((await submit((await challenge())())).status).toBe(503);
+    expect(await job()).toEqual({ state: "adding", submission: "0x99" });
+    operator.inspect = vi.fn(operator.inspect).mockRejectedValueOnce(new Error("offline"));
+    await expect(resumeGameDevices(env)).rejects.toThrow("game_enrollment_pending");
+    expect(await job()).toEqual({ state: "adding", submission: null });
+    expect((await submit((await challenge())())).status).toBe(200);
+    expect([...devices]).toEqual([key(1)]);
+    await DB.batch(revokeGameAccess(DB, realmsId));
+    interrupt();
+    await expect(resumeGameDevices(env)).rejects.toThrow("game_enrollment_pending");
+    expect(await job()).toEqual({ state: "removing", submission: "0x99" });
+    await resumeGameDevices(env);
+    await resumeGameDevices(env);
+    expect(await job()).toEqual({ state: "revoked", submission: null });
+    expect(devices.size).toBe(0);
+    expect(operator.change.mock.calls.map(([, change]) => change.action)).toEqual(["ADD", "ADD", "REVOKE", "REVOKE"]);
+  },
+);
+
+it.each(["active", "full"])("refreshes a prior %s device on the same account after a release change", async (state) => {
+  const { DB, env, submit, challenge, operator, devices } = await setup();
+  const previous = JSON.stringify({ ...release, rpId, revision: "old", target: "0x1" });
+  await DB.prepare("INSERT INTO game_devices(id,realms_id,device,release,state) VALUES('prior',?,?,?,?)")
+    .bind(realmsId, key(1), previous, state)
+    .run();
+  if (state === "active") {
+    await operator.deploy();
+    devices.add(key(1));
+  }
+  const response = await submit((await challenge())());
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({ realmsId, account, target, chainId });
+  await resumeGameDevices(env);
+  expect(await DB.prepare("SELECT id,state,release FROM game_devices").first()).toEqual({
+    id: "prior",
+    state: "active",
+    release: JSON.stringify({ ...release, rpId }),
+  });
+  expect(operator.change).toHaveBeenCalledTimes(state === "active" ? 0 : 1);
+});
+
+it.each(["chainId", "registryAddress", "accountClass"])("keeps a device bound to its original %s", async (pin) => {
+  const { DB, submit, challenge, operator } = await setup();
+  const previous = JSON.stringify({ ...release, rpId, [pin]: "0x1" });
+  await DB.prepare("INSERT INTO game_devices(id,realms_id,device,release,state) VALUES('prior',?,?,?,'full')")
+    .bind(realmsId, key(1), previous)
+    .run();
+  expect((await submit((await challenge())())).status).toBe(409);
+  expect(await DB.prepare("SELECT state,release FROM game_devices").first()).toEqual({
+    state: "full",
+    release: previous,
+  });
+  expect(operator.change).not.toHaveBeenCalled();
+});
+
+it("retains the submitted hash when the operator is unavailable", async () => {
+  const { DB, env, submit, challenge, operator } = await setup();
+  operator.submissionStatus.mockRejectedValueOnce(new Error("offline"));
+  expect((await submit((await challenge())())).status).toBe(503);
+  expect(await DB.prepare("SELECT submission FROM game_devices").first()).toEqual({ submission: "0x100" });
+  await resumeGameDevices(env);
+  expect(operator.submissionStatus.mock.calls).toEqual([["0x100"], ["0x100"]]);
+  expect(operator.change).toHaveBeenCalledTimes(1);
+});
+
+it("accepts a confirmed transaction after an initial miss", async () => {
+  const read = vi
+    .fn()
+    .mockRejectedValueOnce(missing)
+    .mockResolvedValue({ finality_status: "ACCEPTED_ON_L2", execution_status: "SUCCEEDED" });
+  expect(await checkSubmission(read)).toBe("accepted");
+  expect(read).toHaveBeenCalledTimes(2);
 });
