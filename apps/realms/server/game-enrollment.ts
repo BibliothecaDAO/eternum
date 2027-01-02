@@ -44,6 +44,9 @@ export class DeviceLimit extends Error {}
 export class RevokedDevice extends Error {}
 
 export async function reconcileDevice(env: IdentityEnv, id: string): Promise<GameLogin | null> {
+  const release = gameRelease(env);
+  if (!release || !env.GAME_OPERATOR) throw new Error("game_unavailable");
+  const activeRelease = JSON.stringify(release);
   const db = env.DB;
   const token = crypto.randomUUID();
   const lock = await db
@@ -58,15 +61,15 @@ export async function reconcileDevice(env: IdentityEnv, id: string): Promise<Gam
   try {
     const job = await db
       .prepare(
-        `UPDATE game_devices SET attempted=?, state=CASE
+        `UPDATE game_devices SET attempted=?1,
+        release=CASE WHEN ${matchesDeviceRelease("?2")} THEN ?2 ELSE release END,
+        state=CASE
         WHEN state IN ('adding','active') AND EXISTS(SELECT 1 FROM revoked_devices WHERE realmsId=game_devices.realms_id AND deviceKey=game_devices.device)
-        THEN 'removing' ELSE state END WHERE id=? RETURNING *`,
+        THEN 'removing' ELSE state END WHERE id=?3 RETURNING *`,
       )
-      .bind(Date.now(), id)
+      .bind(Date.now(), activeRelease, id)
       .first<Job>();
-    const release = gameRelease(env);
-    if (!job || !release || !env.GAME_OPERATOR || !matchesDeviceRelease(job, release))
-      throw new Error("game_unavailable");
+    if (!job || job.release !== activeRelease) throw new Error("game_unavailable");
     const { chainId, target, accountClass, registryAddress } = release;
     const realmsId = job.realms_id;
     const login = { realmsId, chainId, target, account: realmsAccountAddress(realmsId, accountClass, registryAddress) };
@@ -77,13 +80,16 @@ export async function reconcileDevice(env: IdentityEnv, id: string): Promise<Gam
   }
 }
 
-export const accountPins = ["chainId", "registryAddress", "accountClass"] as const;
+const accountPins = [
+  "chainId",
+  "registryAddress",
+  "accountClass",
+] as const satisfies readonly (keyof typeof operatorRelease)[];
 
-function matchesDeviceRelease(job: Job, release: typeof operatorRelease) {
-  if (job.release === JSON.stringify(release)) return true;
-  if (job.state !== "removing") return false;
-  const previous = JSON.parse(job.release);
-  return accountPins.every((pin) => previous[pin] === release[pin]);
+export function matchesDeviceRelease(release: "excluded.release" | "?2") {
+  return accountPins
+    .map((pin) => `json_extract(game_devices.release,'$.${pin}')=json_extract(${release},'$.${pin}')`)
+    .join(" AND ");
 }
 
 async function applyDevice(db: D1Database, operator: GameOperator, job: Job, token: string, login: GameLogin) {

@@ -305,3 +305,25 @@ it("accepts a confirmed transaction after an initial miss", async () => {
   expect(await checkSubmission(read)).toBe("accepted");
   expect(read).toHaveBeenCalledTimes(2);
 });
+
+it.each(["accepted", "failed"] as const)(
+  "resumes a pending add (%s) across releases without another sign-in",
+  async (status) => {
+    const { DB, env, submit, challenge, operator, devices } = await setup();
+    if (status === "failed") operator.change.mockResolvedValueOnce("0x99");
+    operator.submissionStatus.mockResolvedValueOnce("pending").mockResolvedValueOnce(status);
+    expect((await submit((await challenge())())).status).toBe(503);
+    await DB.prepare("UPDATE game_devices SET release=?")
+      .bind(JSON.stringify({ ...release, rpId, revision: "old", target: "0x1" }))
+      .run();
+    await resumeGameDevices(env);
+    await resumeGameDevices(env);
+    expect(await DB.prepare("SELECT state,submission,release FROM game_devices").first()).toEqual({
+      state: "active",
+      submission: null,
+      release: JSON.stringify({ ...release, rpId }),
+    });
+    expect([...devices]).toEqual([key(1)]);
+    expect(operator.change).toHaveBeenCalledTimes(status === "accepted" ? 1 : 2);
+  },
+);

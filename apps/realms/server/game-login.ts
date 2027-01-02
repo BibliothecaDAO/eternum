@@ -5,7 +5,7 @@ import { ec } from "starknet";
 import { z } from "zod";
 import { clientNetworkOf } from "./client-network";
 import type { IdentityEnv } from "./env";
-import { accountPins, DeviceLimit, gameRelease, reconcileDevice, RevokedDevice } from "./game-enrollment";
+import { DeviceLimit, gameRelease, matchesDeviceRelease, reconcileDevice, RevokedDevice } from "./game-enrollment";
 import { bytes, randomToken, topLevel } from "./game-registration";
 import { json, readBody } from "./http";
 
@@ -147,10 +147,6 @@ async function authenticate(env: IdentityEnv, release: Release, input: GameDevic
   return login ? json(login) : denied();
 }
 
-const sameAccount = accountPins
-  .map((pin) => `json_extract(game_devices.release,'$.${pin}')=json_extract(excluded.release,'$.${pin}')`)
-  .join(" AND ");
-
 async function claimDevice(db: D1Database, input: GameDeviceRequest, credential: Credential, counter: number) {
   const token = randomToken();
   const owner = credential.realms_id;
@@ -173,7 +169,7 @@ async function claimDevice(db: D1Database, input: GameDeviceRequest, credential:
       SELECT id,?,device,release,'adding' FROM game_challenges WHERE id=? AND claim=?
       ON CONFLICT(realms_id,device) DO UPDATE SET release=excluded.release,
         state=CASE WHEN state='full' THEN 'adding' ELSE state END
-      WHERE ${sameAccount} RETURNING id`,
+      WHERE ${matchesDeviceRelease("excluded.release")} RETURNING id`,
       )
       .bind(owner, input.id, token),
   ]);
