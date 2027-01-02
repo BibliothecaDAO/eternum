@@ -1,6 +1,8 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
 import { deviceChangeHash, realmsAccountAddress, type DeviceChange } from "@realms-world/identity/account";
 import { Account, constants, ec, hash, num, RpcError, RpcProvider } from "starknet";
+import shard from "../../../deploy/release/dev.json";
+import { resolveGameTransactionResourceBounds } from "../../../packages/core/src/account/transaction-resource-bounds";
 import { operatorRelease as release } from "../../../packages/identity/src/game-release";
 import type { GameOperator } from "./game-enrollment";
 import { gameSubmission } from "./game-submission";
@@ -13,6 +15,7 @@ interface Secrets {
   GAME_SUBMITTER_ADDRESS: string;
 }
 
+const submission = { tip: 0n, resourceBounds: resolveGameTransactionResourceBounds(BigInt(shard.l2_gas_bound)) };
 const player = (owner: string) => realmsAccountAddress(owner, release.accountClass, release.registryAddress);
 const provider = ({ GAME_OPERATOR_RPC_URL: nodeUrl, GAME_OPERATOR_RPC_TOKEN: token }: Secrets) => {
   if (new URL(nodeUrl).protocol !== "https:") throw new Error("game_rpc_invalid");
@@ -89,7 +92,7 @@ export default class RegistryOperator extends WorkerEntrypoint<Secrets> implemen
         entrypoint: constants.LegacyUDC.ENTRYPOINT,
         calldata: [release.accountClass, owner, "0x0", "0x2", owner, release.registryAddress],
       },
-      { tip: 0n },
+      submission,
     );
     await account.waitForTransaction(result.transaction_hash);
   }
@@ -104,7 +107,7 @@ export default class RegistryOperator extends WorkerEntrypoint<Secrets> implemen
         entrypoint: change.action === "ADD" ? "add_device" : "revoke_device",
         calldata: [change.deviceKey, num.toHex(r), num.toHex(s)],
       },
-      { tip: 0n },
+      submission,
     );
     return result.transaction_hash;
   }

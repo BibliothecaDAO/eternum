@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { constants, hash } from "starknet";
 import { operatorRelease as release } from "../../../packages/identity/src/game-release";
-import { definedFrame, felt, type PlayInvoke } from "../vrf/transaction";
+import { definedFrame, felt, freeAtBound, type PlayInvoke } from "../vrf/transaction";
 import type { PlayerAccountCheck } from "./account-rpc-policy";
 
 const DEPLOY = hash.starknetKeccak(constants.LegacyUDC.ENTRYPOINT);
@@ -29,34 +29,16 @@ export function operatorAuth(chainId: string, token?: string, address?: string) 
   };
 }
 
-function operatorInvoke(method: string, params: unknown): PlayInvoke | undefined {
-  if (!params || typeof params !== "object") return;
-  const named = params as Record<string, unknown>;
-  if (method === "starknet_addInvokeTransaction" && Object.keys(params).length === 1)
-    return (Array.isArray(params) ? params[0] : named.invoke_transaction) as PlayInvoke;
-  if (method !== "starknet_estimateFee" || Object.keys(params).length !== 3) return;
-  const [transactions, flags, block] = Array.isArray(params)
-    ? params
-    : [named.request, named.simulation_flags, named.block_id];
-  if (block !== "latest" || !Array.isArray(flags) || flags.length !== 1 || flags[0] !== "SKIP_VALIDATE") return;
-  if (Array.isArray(transactions) && transactions.length === 1) return transactions[0];
-}
-
-function matchesSubmitter(tx: PlayInvoke, sender: bigint, query: boolean) {
+function matchesSubmitter(value: unknown, sender: bigint, gasBound: string): value is PlayInvoke {
+  if (!freeAtBound(value, gasBound)) return false;
+  const tx = value as PlayInvoke;
   return (
     tx.type === "INVOKE" &&
     definedFrame(tx) &&
     felt(tx.sender_address) === sender &&
-    felt(tx.version) === (query ? (1n << 128n) + 3n : 3n) &&
     felt(tx.nonce) !== undefined &&
-    felt(tx.tip) === 0n &&
-    tx.nonce_data_availability_mode === "L1" &&
-    tx.fee_data_availability_mode === "L1" &&
-    [tx.paymaster_data, tx.account_deployment_data, tx.proof_facts ?? []].every(
-      (data) => Array.isArray(data) && data.length === 0,
-    ) &&
     Array.isArray(tx.signature) &&
-    tx.signature.length === (query ? 0 : 2) &&
+    tx.signature.length === 2 &&
     tx.signature.every(felt)
   );
 }
@@ -64,12 +46,14 @@ function matchesSubmitter(tx: PlayInvoke, sender: bigint, query: boolean) {
 export async function permitsOperatorRequest(
   { method, params }: { method: string; params?: unknown },
   sender: bigint,
+  gasBound: string,
   isRegistryAccount: PlayerAccountCheck,
 ): Promise<boolean> {
   if (READS.has(method)) return true;
-  const tx = operatorInvoke(method, params);
-  const query = method === "starknet_estimateFee";
-  if (!tx || !matchesSubmitter(tx, sender, query)) return false;
+  if (method !== "starknet_addInvokeTransaction" || !params || typeof params !== "object") return false;
+  if (Object.keys(params).length !== 1) return false;
+  const tx = Array.isArray(params) ? params[0] : (params as Record<string, unknown>).invoke_transaction;
+  if (!matchesSubmitter(tx, sender, gasBound)) return false;
   if (!Array.isArray(tx.calldata) || tx.calldata.some((value) => felt(value) === undefined)) return false;
   const [count, target, selector, length, ...args] = tx.calldata.map(felt);
   if (count !== 1n || !target || length !== BigInt(args.length)) return false;

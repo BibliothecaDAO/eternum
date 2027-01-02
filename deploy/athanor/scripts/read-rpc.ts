@@ -363,7 +363,8 @@ async function admitRequest(
   const call = value as RpcCall;
   if (call.jsonrpc !== "2.0") return undefined;
   const checkAccount = (sender: string) => isPlayerAccount(sender, signal);
-  if (operator) return (await permitsOperatorRequest(call, operator, checkAccount)) ? { call } : undefined;
+  if (operator)
+    return (await permitsOperatorRequest(call, operator, identity.l2GasBound, checkAccount)) ? { call } : undefined;
   if (isRead(call)) return { call };
   const game = gameInvoke(invokeFrom(call), identity);
   if (game) return isJoinOutsideRelay(game, identity) ? undefined : { call, game };

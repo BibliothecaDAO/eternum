@@ -5,7 +5,7 @@ import { realmsAccountAddress } from "../../../packages/identity/src/account";
 import { identity, invoke } from "../vrf/fixtures";
 import { startReadRpc } from "./read-rpc";
 
-test("the operator can only estimate and submit registry enrollment through the shard proxy", async () => {
+test("the operator can only submit registry enrollment through the shard proxy", async () => {
   const owner = "0x12";
   const account = realmsAccountAddress(owner, release.accountClass, release.registryAddress);
   const credentials = { token: "test-token", address: invoke().sender_address };
@@ -24,7 +24,7 @@ test("the operator can only estimate and submit registry enrollment through the 
       else if (call.method === "starknet_chainId") result = release.chainId;
       else {
         forwarded.push(call.params);
-        result = call.method === "starknet_estimateFee" ? ["estimate"] : { transaction_hash: "0x42" };
+        result = { transaction_hash: "0x42" };
       }
       return Response.json({ jsonrpc: "2.0", id: call.id, result });
     },
@@ -80,13 +80,15 @@ test("the operator can only estimate and submit registry enrollment through the 
       for (const header of ["", "Bearer fake-token", "Basic test-token"])
         expect((await post(submit(data), header)).error.code).toBe(-32601);
       expect((await post(submit(data), authorized, disabled.url)).error.code).toBe(-32601);
-      expect((await post(estimate(data))).result).toEqual(["estimate"]);
+      expect((await post(estimate(data))).error.code).toBe(-32601);
       expect((await post(submit(data))).result).toEqual({ transaction_hash: "0x42" });
     }
+    const priced = invoke();
+    priced.resource_bounds.l2_gas.max_price_per_unit = "0x186a0";
     const wrongClass = deploy.with(4, "0x123");
     for (const call of [
       submit(wrongClass),
-      estimate(wrongClass),
+      rpc("starknet_addInvokeTransaction", [{ ...priced, calldata: deploy, signature: ["0x1", "0x2"] }]),
       submit(deploy.with(1, account)),
       submit(deploy.with(5, "0x13")),
       submit(deploy.with(9, identity.games)),
@@ -103,7 +105,7 @@ test("the operator can only estimate and submit registry enrollment through the 
       expect((await post(call)).error.code).toBe(-32601);
     accountClass = "0x123";
     expect((await post(submit(add))).error.code).toBe(-32601);
-    expect(forwarded).toEqual([deploy, add].flatMap((data) => [estimate(data).params, submit(data).params]));
+    expect(forwarded).toEqual([deploy, add].map((data) => submit(data).params));
   } finally {
     proxy.stop(true);
     disabled.stop(true);
