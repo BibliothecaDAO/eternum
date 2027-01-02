@@ -12,14 +12,14 @@ export const NATIVE_RELEASES = {
   frontier: {
     family: nativeIdentifiers.family.FRONTIER,
     release: 80,
-    since: 80,
+    since: 78,
     artifacts: "target/dev",
     liveGamesFollow: true,
   },
   blitz: {
     family: nativeIdentifiers.family.BLITZ,
     release: 81,
-    since: 81,
+    since: 79,
     artifacts: "target/blitz/dev",
     liveGamesFollow: false,
   },
