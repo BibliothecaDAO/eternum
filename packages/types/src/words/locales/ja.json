@@ -1912,7 +1912,7 @@
   "kit.WALLET.tryAgain": "もう一度試す",
   "kit.WALLET.enableGame": "ゲームへのログインを有効にする",
   "kit.WALLET.gameScope": "タブを閉じた後も、アクセスを取り消すまで各端末ですべての承認済みゲームをプレイできます。",
-  "kit.WALLET.revokeGame": "末尾が {key} の端末のアクセスを取り消す",
+  "kit.WALLET.revokeGame": "{key} で終わる端末のアクセスを取り消す",
   "kit.WALLET.chooseWallet": "ウォレットを選択",
   "kit.VALUE.confirming": "確認中…",
   "kit.VALUE.onItsWay": "前回の送金は承認待ちです。",
