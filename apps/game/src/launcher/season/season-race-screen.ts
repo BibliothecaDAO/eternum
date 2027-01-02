@@ -151,11 +151,13 @@ const roomOverChat = (screen: PlaceScreen, room: PlaceRoom, isChatOpen: boolean,
   };
 };
 
-const headlineWidth = ({ width, phone }: PlaceScreen, { middleOfHead }: RaceRoom): number =>
+const headlineWidth = ({ width, phone }: PlaceScreen, middleOfHead: number): number =>
   phone ? width - 2 * (placeMeasures(phone).side + TOWERS_FRAME.phone.side) : middleOfHead;
 
-const headlineRoom = ({ width, phone }: PlaceScreen, lines: 1 | 2): number => {
-  const under = Array<string>(lines).fill(words.app.season);
+const headlineRoom = (screen: PlaceScreen, lines: 1 | 2): number => {
+  const { phone } = screen;
+  const width = headlineWidth(screen, screen.width);
+  const under = lines === 1 ? [words.app.season] : [words.app.season, words.seasonBoard.raise];
   return sizeWithin(bigTitle(words.app.season, { over: "land", under, width, phone }), width).height;
 };
 
@@ -213,7 +215,7 @@ export const raceAtRest = (rest: RaceAtRest, doors: RaceDoors, screen: PlaceScre
   const { side } = placeMeasures(phone);
   const { nameUnder } = TOWERS_FRAME[towersLayout(screen)];
   const paneWidth = phone ? width - side * 2 : TOWERS_FRAME.desktop.pane;
-  const titleWidth = headlineWidth(screen, room);
+  const titleWidth = headlineWidth(screen, room.middleOfHead);
   const head = headline(race, titleWidth, phone);
   const headHeight = sizeWithin(head, titleWidth).height;
   const { pad } = phone ? PANE.phone : TOWERS_FRAME.desktop;
